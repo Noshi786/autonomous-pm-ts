@@ -1,0 +1,13 @@
+import { BaseAgent } from "./base";
+import type { PMState } from "../graph/state";
+
+/** Replanner: rebalances load and re-baselines remaining work when risks exceed the threshold. */
+export class RecoveryAgent extends BaseAgent {
+  readonly name = "recovery";
+  async run(state: PMState) {
+    const pid = state.project_id;
+    const res = this.tools.recover(pid, state.as_of);
+    const action = `Rebalanced ${res.tasks_moved} tasks and re-scheduled remaining work from ${state.as_of}; new finish ${res.project_end} (deadline ${res.deadline}, fits=${res.fits_deadline})`;
+    return { recovery_attempts: (state.recovery_attempts ?? 0) + 1, recovery_actions: [action], risks_history: state.risks ?? [], trace: [this.log(pid, action)] };
+  }
+}

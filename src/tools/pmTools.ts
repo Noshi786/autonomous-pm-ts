@@ -1,0 +1,130 @@
+/**
+ * Tools layer: the ONLY thing agents may call. Thin, JSON-friendly wrappers over services.
+ *   agent -> PMTools -> service -> repository -> SQLite
+ * Every method takes/returns plain JSON-like values, so Phase 2 can expose them as OpenAI function tools,
+ * MCP tools or REST endpoints without touching the services.
+ */
+import type { Settings } from "../config";
+import type { Services } from "../container";
+import type { TaskStatus } from "../models/schemas";
+import { addDays, today } from "../services/calendar";
+import type { Narrative, ReportData } from "../services/reportService";
+
+export class PMTools {
+  constructor(public s: Services, public settings: Settings) {}
+
+  // --- project & team ---------------------------------------------------------
+  createProject(a: { name: string; goal: string; duration_weeks: number; brief: string; deliverables: string[]; constraints: string[]; start_date?: string | null }) {
+    const start = a.start_date || today();
+    const deadline = addDays(start, Math.max(1, a.duration_weeks) * 7 - 1);
+    return this.s.projects.createProject({ name: a.name, goal: a.goal, brief: a.brief, start_date: start, deadline, deliverables: a.deliverables, constraints: a.constraints });
+  }
+  addTeamMember(projectId: number, name: string, role: string, skills: string[], hoursPerWeek?: number | null) {
+    const hrs = hoursPerWeek && hoursPerWeek > 0 ? hoursPerWeek : this.settings.defaultHoursPerWeek;
+    return this.s.projects.addMember(projectId, name, role, skills, hrs);
+  }
+  getProject(projectId: number) {
+    return this.s.projects.getProject(projectId);
+  }
+  getCapacitySummary(projectId: number) {
+    const p = this.s.projects.getProject(projectId);
+    const wl = this.s.resources.workload(projectId);
+    const roles = new Map<string, number>();
+    for (const m of this.s.projects.listMembers(projectId)) roles.set(m.role, (roles.get(m.role) ?? 0) + 1);
+    return {
+      start: p.start_date, deadline: p.deadline,
+      roles: [...roles].map(([role, headcount]) => ({ role, headcount })),
+      members: wl.map((w) => ({ name: w.name, role: w.role, capacity_hours: w.capacity_hours })),
+      total_capacity_hours: Math.round(wl.reduce((s, w) => s + w.capacity_hours, 0) * 10) / 10,
+    };
+  }
+
+  // --- planning ---------------------------------------------------------------
+  replacePlanTasks(projectId: number, tasks: Array<{ key: string; title: string; description?: string; milestone?: string; role_required?: string; estimated_hours: number; priority?: number }>) {
+    this.s.projects.clearPlan(projectId);
+    const created = this.s.tasks.createTasksBulk(projectId, tasks.map((t) => ({
+      ref_key: t.key, title: t.title, description: t.description ?? "", milestone: t.milestone ?? "",
+      role_required: t.role_required ?? "", estimated_hours: Number(t.estimated_hours), priority: Number(t.priority ?? 2) })));
+    return { created: created.length };
+  }
+  listTasks(projectId: number) {
+    return this.s.tasks.listTasks(projectId);
+  }
+  listMembers(projectId: number) {
+    return this.s.projects.listMembers(projectId);
+  }
+  assignByNames(projectId: number, assignments: Array<[string, string]>) {
+    const byName = new Map(this.s.projects.listMembers(projectId).map((m) => [m.name.toLowerCase(), m]));
+    let ok = 0;
+    const unresolved: string[] = [];
+    for (const [key, memberName] of assignments) {
+      const m = byName.get(memberName.trim().toLowerCase());
+      let task;
+      try { task = this.s.tasks.getByKey(projectId, key); } catch { unresolved.push(key); continue; }
+      if (m) { this.s.resources.assignTask(task.id, m.id); ok++; } else unresolved.push(key);
+    }
+    return { assigned: ok, unresolved };
+  }
+  autoAssign(projectId: number) {
+    return { auto_assigned: this.s.resources.autoAssignUnassigned(projectId) };
+  }
+  rebalance(projectId: number) {
+    return { moves: this.s.resources.rebalance(projectId) };
+  }
+  getWorkload(projectId: number) {
+    return this.s.resources.workload(projectId);
+  }
+  addDependencies(projectId: number, pairs: Array<[string, string]>) {
+    return this.s.deps.addDependenciesByKeys(projectId, pairs);
+  }
+  schedule(projectId: number, fromDate?: string) {
+    return this.s.schedule.scheduleProject(projectId, fromDate);
+  }
+  computeCriticalPath(projectId: number) {
+    const cp = this.s.deps.criticalPath(projectId);
+    return { titles: cp.titles, duration_workdays: cp.duration_workdays };
+  }
+  validatePlan(projectId: number) {
+    return this.s.validation.validatePlan(projectId);
+  }
+
+  // --- monitoring ---------------------------------------------------------------
+  simulateProgress(projectId: number, asOf: string, seed = 7) {
+    return this.s.simulation.simulate(projectId, asOf, seed);
+  }
+  recordProgress(taskId: number, a: { percent_complete?: number | null; status?: TaskStatus | null; hours_spent?: number; note?: string; update_date?: string | null } = {}) {
+    return this.s.progress.recordUpdate(taskId, a);
+  }
+  getProgress(projectId: number, asOf: string) {
+    return this.s.progress.projectProgress(projectId, asOf);
+  }
+  detectRisks(projectId: number, asOf: string) {
+    return this.s.risks.detectRisks(projectId, asOf);
+  }
+  setRiskRecommendations(items: Array<{ risk_id: number; recommendation: string }>) {
+    this.s.risks.setRecommendations(items);
+  }
+  listRisks(projectId: number) {
+    return this.s.risks.listRisks(projectId);
+  }
+  /** Rebalance load and re-baseline the remaining work from `asOf`. */
+  recover(projectId: number, asOf: string) {
+    const moves = this.s.resources.rebalance(projectId);
+    const sched = this.s.schedule.scheduleProject(projectId, asOf);
+    this.s.deps.criticalPath(projectId);
+    return { tasks_moved: moves, ...sched };
+  }
+
+  // --- reporting & logging ------------------------------------------------------
+  buildReportData(projectId: number, asOf: string) {
+    return this.s.reports.buildReportData(projectId, asOf);
+  }
+  renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas").Risk[]) {
+    const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
+    const path = this.s.reports.saveReport(markdown, this.settings.reportsDir, data.project.id, data.as_of);
+    return { markdown, path };
+  }
+  log(projectId: number | null, agent: string, message: string) {
+    this.s.logs.log(projectId, agent, message);
+  }
+}

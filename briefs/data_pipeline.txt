@@ -1,0 +1,1 @@
+Build a real-time sales analytics data pipeline in 4 weeks. Team: one data engineer and one data analyst. It must ingest daily CSV exports and API data from three sources, clean and store it in a warehouse, and provide a dashboard with revenue, churn and regional breakdown plus automated data-quality alerts.
