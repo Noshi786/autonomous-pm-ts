@@ -18,8 +18,8 @@ export interface ProgressSummary {
 export class ProgressService {
   constructor(private tasks: TaskRepo, private taskService: TaskService, private progress: ProgressRepo) {}
 
-  recordUpdate(taskId: number, u: { percent_complete?: number | null; status?: TaskStatus | null; hours_spent?: number; note?: string; update_date?: ISODate | null } = {}): Task {
-    const t = this.taskService.getTask(taskId);
+  async recordUpdate(taskId: number, u: { percent_complete?: number | null; status?: TaskStatus | null; hours_spent?: number; note?: string; update_date?: ISODate | null } = {}): Promise<Task> {
+    const t = await this.taskService.getTask(taskId);
     let pct = u.percent_complete ?? t.percent_complete;
     if (pct < 0 || pct > 100) throw new ValidationError("percent_complete must be between 0 and 100");
     let st: TaskStatus = u.status ?? t.status;
@@ -27,8 +27,8 @@ export class ProgressService {
     const hours = Math.max(0, u.hours_spent ?? 0);
     if (st === "done" || pct >= 100) { st = "done"; pct = 100; }
     else if (pct > 0 && st === "todo") st = "in_progress";
-    this.tasks.update(taskId, { status: st, percent_complete: pct, actual_hours: t.actual_hours + hours });
-    this.progress.create({ task_id: taskId, update_date: u.update_date ?? today(), status: st, percent_complete: pct, hours_spent: hours, note: u.note ?? "" });
+    await this.tasks.update(taskId, { status: st, percent_complete: pct, actual_hours: t.actual_hours + hours });
+    await this.progress.create({ task_id: taskId, update_date: u.update_date ?? today(), status: st, percent_complete: pct, hours_spent: hours, note: u.note ?? "" });
     return this.taskService.getTask(taskId);
   }
 
@@ -40,8 +40,8 @@ export class ProgressService {
     return Math.min(100, (elapsed / total) * 100);
   }
 
-  projectProgress(projectId: number, asOf: ISODate): ProgressSummary {
-    const tasks = this.taskService.listTasks(projectId);
+  async projectProgress(projectId: number, asOf: ISODate): Promise<ProgressSummary> {
+    const tasks = await this.taskService.listTasks(projectId);
     const total = tasks.reduce((s, t) => s + t.estimated_hours, 0) || 1;
     let plannedH = 0, actualH = 0;
     const ms: Record<string, { hours: number; done: number; planned: number }> = {};

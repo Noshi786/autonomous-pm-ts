@@ -10,23 +10,23 @@ import type { RiskService } from "./riskService";
 export interface Narrative {
   executive_summary?: string; achievements?: string[]; concerns?: string[]; recommendations?: string[]; next_steps?: string[];
 }
-export type ReportData = ReturnType<ReportService["buildReportData"]>;
+export type ReportData = Awaited<ReturnType<ReportService["buildReportData"]>>;
 
 export class ReportService {
   constructor(private projects: ProjectRepo, private tasks: TaskRepo, private members: MemberRepo,
               private progress: ProgressService, private resources: ResourceService, private risks: RiskService) {}
 
-  buildReportData(projectId: number, asOf: ISODate) {
-    const project = this.projects.get(projectId)!;
-    const tasks = [...this.tasks.listByProject(projectId)].sort((a, b) => (a.start_date ?? "9999").localeCompare(b.start_date ?? "9999") || a.id - b.id);
-    const names = new Map(this.members.listByProject(projectId).map((m) => [m.id, m.name]));
-    const prog = this.progress.projectProgress(projectId, asOf);
+  async buildReportData(projectId: number, asOf: ISODate) {
+    const project = (await this.projects.get(projectId))!;
+    const tasks = [...await this.tasks.listByProject(projectId)].sort((a, b) => (a.start_date ?? "9999").localeCompare(b.start_date ?? "9999") || a.id - b.id);
+    const names = new Map((await this.members.listByProject(projectId)).map((m) => [m.id, m.name]));
+    const prog = await this.progress.projectProgress(projectId, asOf);
     const rank: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
-    const risks = [...this.risks.listRisks(projectId)].sort((a, b) => rank[a.severity] - rank[b.severity]);
+    const risks = [...await this.risks.listRisks(projectId)].sort((a, b) => rank[a.severity] - rank[b.severity]);
     const health = risks.some((r) => r.severity === "critical") ? "RED"
       : risks.some((r) => r.severity === "high") || prog.spi < 0.9 ? "AMBER" : "GREEN";
     return {
-      project, as_of: asOf, health, progress: prog, workload: this.resources.workload(projectId), risks,
+      project, as_of: asOf, health, progress: prog, workload: await this.resources.workload(projectId), risks,
       critical_path: tasks.filter((t) => t.is_critical).map((t) => t.title),
       tasks: tasks.map((t) => ({ id: t.id, title: t.title, milestone: t.milestone, assignee: names.get(t.assignee_id ?? -1) ?? "-",
         start: t.start_date ?? "-", end: t.end_date ?? "-", hours: t.estimated_hours, status: t.status, pct: t.percent_complete, critical: t.is_critical })),

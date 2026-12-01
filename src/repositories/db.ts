@@ -1,5 +1,6 @@
-/** SQLite connection + schema. The only module that knows the driver. */
-import Database from "better-sqlite3";
+/** Turso connection + schema. The only module that knows the database driver. */
+import { connect as connectLocal, type Database as LocalDatabase } from "@tursodatabase/database";
+import { connect as connectRemote } from "@tursodatabase/serverless";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -85,24 +86,63 @@ CREATE TABLE IF NOT EXISTS agent_logs(
 export type Param = string | number | null;
 
 export class Db {
-  readonly conn: Database.Database;
-  constructor(path = "data/pm.db") {
+  private readonly remote?: ReturnType<typeof connectRemote>;
+  private local?: LocalDatabase;
+  private readonly ready: Promise<void>;
+
+  constructor(path = "data/pm.db", databaseUrl?: string, authToken?: string) {
     if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
-    this.conn = new Database(path);
-    this.conn.pragma("foreign_keys = ON");
-    this.conn.exec(SCHEMA);
+    if (Boolean(databaseUrl) !== Boolean(authToken))
+      throw new Error("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must both be configured.");
+    if (databaseUrl && authToken) {
+      this.remote = connectRemote({ url: databaseUrl, authToken });
+      this.ready = this.initializeRemote();
+    } else {
+      this.ready = this.initializeLocal(path);
+    }
   }
+
+  private async initializeLocal(path: string): Promise<void> {
+    this.local = await connectLocal(path);
+    await this.local.pragma("foreign_keys = ON", {});
+    await this.local.exec(SCHEMA);
+  }
+
+  private async initializeRemote(): Promise<void> {
+    await this.remote!.pragma("foreign_keys = ON");
+    const statements = SCHEMA.split(";").map((statement) => statement.trim()).filter(Boolean);
+    await this.remote!.batch(statements, "write");
+  }
+
+  async ensureReady(): Promise<void> {
+    await this.ready;
+  }
+
   /** INSERT/UPDATE/DELETE. Returns the new row id for inserts. */
-  run(sql: string, ...params: Param[]): number {
-    return Number(this.conn.prepare(sql).run(...params).lastInsertRowid);
+  async run(sql: string, ...params: Param[]): Promise<number> {
+    await this.ready;
+    const result = this.remote
+      ? await this.remote.run(sql, ...params)
+      : await this.local!.run(sql, ...params);
+    return Number(result.lastInsertRowid ?? 0);
   }
-  all<T>(sql: string, ...params: Param[]): T[] {
-    return this.conn.prepare(sql).all(...params) as T[];
+
+  async all<T>(sql: string, ...params: Param[]): Promise<T[]> {
+    await this.ready;
+    return (this.remote
+      ? await this.remote.all(sql, ...params)
+      : await this.local!.all(sql, ...params)) as T[];
   }
-  get<T>(sql: string, ...params: Param[]): T | undefined {
-    return this.conn.prepare(sql).get(...params) as T | undefined;
+
+  async get<T>(sql: string, ...params: Param[]): Promise<T | undefined> {
+    await this.ready;
+    return (this.remote
+      ? await this.remote.get(sql, ...params)
+      : await this.local!.get(sql, ...params)) as T | undefined;
   }
-  close(): void {
-    this.conn.close();
+
+  async close(): Promise<void> {
+    await this.ready;
+    await this.local?.close();
   }
 }

@@ -20,18 +20,19 @@ const candidateSummary = ({ resume_text: _resumeText, ...candidate }: Recruitmen
 export class RecruitmentService {
   constructor(private projects: ProjectService, private repo: RecruitmentRepo) {}
 
-  listProject(projectId: number): RecruitmentWorkspace {
-    this.projects.getProject(projectId);
+  async listProject(projectId: number): Promise<RecruitmentWorkspace> {
+    await this.projects.getProject(projectId);
+    const jobs = await this.repo.listJobs(projectId);
     return {
-      jobs: this.repo.listJobs(projectId).map((job) => ({
+      jobs: await Promise.all(jobs.map(async (job) => ({
         ...job,
-        candidates: this.repo.listCandidates(job.id).map(candidateSummary),
-      })),
+        candidates: (await this.repo.listCandidates(job.id)).map(candidateSummary),
+      }))),
     };
   }
 
-  createJob(projectId: number, title: string, description: string): RecruitmentJob {
-    this.projects.getProject(projectId);
+  async createJob(projectId: number, title: string, description: string): Promise<RecruitmentJob> {
+    await this.projects.getProject(projectId);
     const cleanTitle = title.trim();
     const cleanDescription = description.trim();
     if (cleanTitle.length < 2 || cleanTitle.length > 160)
@@ -41,64 +42,64 @@ export class RecruitmentService {
     return this.repo.createJob(projectId, cleanTitle, cleanDescription);
   }
 
-  getJob(projectId: number, jobId: number): RecruitmentJob {
-    const job = this.repo.getJob(jobId);
+  async getJob(projectId: number, jobId: number): Promise<RecruitmentJob> {
+    const job = await this.repo.getJob(jobId);
     if (!job || job.project_id !== projectId) throw new NotFoundError(`Job description ${jobId} not found.`);
     return job;
   }
 
-  saveJobAnalysis(projectId: number, jobId: number, analysis: JobAnalysis): RecruitmentJob {
-    this.getJob(projectId, jobId);
+  async saveJobAnalysis(projectId: number, jobId: number, analysis: JobAnalysis): Promise<RecruitmentJob> {
+    await this.getJob(projectId, jobId);
     if (!analysis.summary.trim()) throw new ValidationError("Job analysis summary cannot be empty.");
     return this.repo.saveJobAnalysis(jobId, analysis);
   }
 
-  addCandidate(projectId: number, jobId: number, name: string, resumeText: string): RecruitmentCandidateSummary {
-    this.getJob(projectId, jobId);
+  async addCandidate(projectId: number, jobId: number, name: string, resumeText: string): Promise<RecruitmentCandidateSummary> {
+    await this.getJob(projectId, jobId);
     const cleanName = name.trim();
     const cleanResume = resumeText.trim();
     if (cleanName.length < 2 || cleanName.length > 120)
       throw new ValidationError("Candidate name must be between 2 and 120 characters.");
     if (cleanResume.length < 40 || cleanResume.length > 50_000)
       throw new ValidationError("Resume text must be between 40 and 50,000 characters.");
-    return candidateSummary(this.repo.createCandidate(projectId, jobId, cleanName, cleanResume));
+    return candidateSummary(await this.repo.createCandidate(projectId, jobId, cleanName, cleanResume));
   }
 
-  getCandidate(projectId: number, candidateId: number): RecruitmentCandidate {
-    const candidate = this.repo.getCandidate(candidateId);
+  async getCandidate(projectId: number, candidateId: number): Promise<RecruitmentCandidate> {
+    const candidate = await this.repo.getCandidate(candidateId);
     if (!candidate || candidate.project_id !== projectId)
       throw new NotFoundError(`Candidate ${candidateId} not found.`);
     return candidate;
   }
 
-  saveCandidateAssessment(
+  async saveCandidateAssessment(
     projectId: number,
     candidateId: number,
     profile: CandidateProfile,
     assessment: CandidateAssessment,
-  ): RecruitmentCandidateSummary {
-    const candidate = this.getCandidate(projectId, candidateId);
-    const job = this.getJob(projectId, candidate.job_id);
+  ): Promise<RecruitmentCandidateSummary> {
+    const candidate = await this.getCandidate(projectId, candidateId);
+    const job = await this.getJob(projectId, candidate.job_id);
     if (!job.analysis) throw new ValidationError("Analyze the job description before assessing candidates.");
-    return candidateSummary(this.repo.saveCandidateAssessment(candidateId, profile, assessment));
+    return candidateSummary(await this.repo.saveCandidateAssessment(candidateId, profile, assessment));
   }
 
-  setReviewStatus(
+  async setReviewStatus(
     projectId: number,
     candidateId: number,
     status: RecruitmentReviewStatus,
-  ): RecruitmentCandidateSummary {
-    this.getCandidate(projectId, candidateId);
-    return candidateSummary(this.repo.setReviewStatus(candidateId, status));
+  ): Promise<RecruitmentCandidateSummary> {
+    await this.getCandidate(projectId, candidateId);
+    return candidateSummary(await this.repo.setReviewStatus(candidateId, status));
   }
 
-  deleteCandidate(projectId: number, candidateId: number): void {
-    this.getCandidate(projectId, candidateId);
-    this.repo.deleteCandidate(candidateId);
+  async deleteCandidate(projectId: number, candidateId: number): Promise<void> {
+    await this.getCandidate(projectId, candidateId);
+    await this.repo.deleteCandidate(candidateId);
   }
 
-  deleteJob(projectId: number, jobId: number): void {
-    this.getJob(projectId, jobId);
-    this.repo.deleteJob(jobId);
+  async deleteJob(projectId: number, jobId: number): Promise<void> {
+    await this.getJob(projectId, jobId);
+    await this.repo.deleteJob(jobId);
   }
 }

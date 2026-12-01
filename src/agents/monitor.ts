@@ -12,12 +12,12 @@ export class MonitorAgent extends BaseAgent {
   async run(state: PMState) {
     const pid = state.project_id;
     const asOf = state.as_of || today();
-    const prog = this.tools.getProgress(pid, asOf);
+    const prog = await this.tools.getProgress(pid, asOf);
     const slim = { as_of: prog.as_of, planned_pct: prog.planned_pct, actual_pct: prog.actual_pct, spi: prog.spi, status_counts: prog.status_counts,
       milestones: prog.milestones, tasks: prog.tasks.filter((t) => Math.abs(t.variance_pct) >= 10 || t.status !== "todo") };
     const insight = await this.llm.structured(SYSTEM, "Interpret the progress metrics.", ProgressInsight, { progress: slim },
       { agent: this.name, projectId: pid, asOf, handoffs: ["escalation_analyst"], session: "monitor" });
-    const msg = this.log(pid, `As of ${asOf}: planned ${prog.planned_pct}%, actual ${prog.actual_pct}%, SPI ${prog.spi}`);
+    const msg = await this.log(pid, `As of ${asOf}: planned ${prog.planned_pct}%, actual ${prog.actual_pct}%, SPI ${prog.spi}`);
     return { as_of: asOf, progress: prog, insight, trace: [msg] };
   }
 }

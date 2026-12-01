@@ -21,8 +21,8 @@ describe("graph (mock LLM)", () => {
     expect(existsSync(out.report_path)).toBe(true);
     expect(out.progress.actual_pct).toBeGreaterThan(0);
     expect(out.risks.length).toBeGreaterThan(0);
-    expect(tools.s.logs.listLogs(out.project_id).length).toBeGreaterThan(0);
-    expect(tools.listMembers(out.project_id)).toHaveLength(4);
+    expect((await tools.s.logs.listLogs(out.project_id)).length).toBeGreaterThan(0);
+    expect(await tools.listMembers(out.project_id)).toHaveLength(4);
   });
 
   it("replans when the first plan is invalid", async () => {

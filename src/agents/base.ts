@@ -7,9 +7,9 @@ export abstract class BaseAgent {
   abstract readonly name: string;
   constructor(protected llm: LLM, protected tools: PMTools) {}
 
-  protected log(projectId: number | null | undefined, message: string): string {
+  protected async log(projectId: number | null | undefined, message: string): Promise<string> {
     console.log(`[${this.name}] ${message}`);
-    this.tools.log(projectId ?? null, this.name, message);
+    await this.tools.log(projectId ?? null, this.name, message);
     return `${this.name}: ${message}`;
   }
 

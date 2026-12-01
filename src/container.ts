@@ -1,4 +1,4 @@
-/** Wires repositories -> services. Phase 2 (API / MCP / UI) can reuse buildServices() as-is. */
+/** Wires repositories -> services. */
 import { type Settings, hoursPerDay } from "./config";
 import { Db } from "./repositories/db";
 import { LogRepo, MemberRepo, ProgressRepo, ProjectRepo, RiskRepo, SessionRepo, TaskRepo } from "./repositories/repos";
@@ -23,7 +23,7 @@ export interface Services {
 }
 
 export function buildServices(settings: Settings): Services {
-  const db = new Db(settings.dbPath);
+  const db = new Db(settings.dbPath, settings.tursoDatabaseUrl, settings.tursoAuthToken);
   const pRepo = new ProjectRepo(db), mRepo = new MemberRepo(db), tRepo = new TaskRepo(db);
   const prRepo = new ProgressRepo(db), rRepo = new RiskRepo(db), lRepo = new LogRepo(db);
   const recruitmentRepo = new RecruitmentRepo(db);

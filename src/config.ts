@@ -13,6 +13,8 @@ export interface Settings {
   openaiBaseUrl?: string;
   openaiMaxRetries: number;
   dbPath: string;
+  tursoDatabaseUrl?: string;
+  tursoAuthToken?: string;
   reportsDir: string;
   logLevel: string;
   defaultHoursPerWeek: number;
@@ -21,7 +23,7 @@ export interface Settings {
   riskReplanThreshold: number;
   /** "agents" = OpenAI Agents SDK (tools, guardrails, sessions, handoffs); "openai" = plain Chat Completions */
   llmBackend: "agents" | "openai";
-  /** Use OpenAI's server-side Conversations API for agent memory instead of SQLite sessions */
+  /** Use OpenAI's server-side Conversations API for agent memory instead of database-backed sessions */
   useServerConversations: boolean;
   agentsMaxTurns: number;
 }
@@ -61,7 +63,9 @@ export function loadSettings(): Settings {
     openaiModel: e.OPENAI_MODEL || defaultSettings.openaiModel,
     openaiBaseUrl: e.OPENAI_BASE_URL || undefined,
     openaiMaxRetries: num(e.OPENAI_MAX_RETRIES, 3),
-    dbPath: e.DB_PATH || defaultSettings.dbPath,
+    dbPath: e.DB_PATH || (e.VERCEL ? "/tmp/autonomous-pm.db" : defaultSettings.dbPath),
+    tursoDatabaseUrl: e.TURSO_DATABASE_URL || undefined,
+    tursoAuthToken: e.TURSO_AUTH_TOKEN || undefined,
     reportsDir: e.REPORTS_DIR || defaultSettings.reportsDir,
     logLevel: e.LOG_LEVEL || "INFO",
     defaultHoursPerWeek: num(e.DEFAULT_HOURS_PER_WEEK, 30),

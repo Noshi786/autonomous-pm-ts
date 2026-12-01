@@ -1,4 +1,4 @@
-/** Domain models. Field names match the SQLite columns (snake_case) so JSON is identical to the Python version. */
+/** Domain models. Field names match the SQL columns (snake_case) so JSON is identical to the Python version. */
 export type ISODate = string; // "YYYY-MM-DD"
 export type TaskStatus = "todo" | "in_progress" | "done" | "blocked";
 export type Severity = "low" | "medium" | "high" | "critical";

@@ -31,21 +31,21 @@ export class ResourceService {
 
   hoursPerDay = (m: Member) => m.hours_per_week / 5;
 
-  findCandidates(projectId: number, role: string): Member[] {
-    return this.members.listByProject(projectId).filter((m) => rolesMatch(m.role, role));
+  async findCandidates(projectId: number, role: string): Promise<Member[]> {
+    return (await this.members.listByProject(projectId)).filter((m) => rolesMatch(m.role, role));
   }
 
-  assignTask(taskId: number, memberId: number): Task {
-    if (!this.members.get(memberId)) throw new NotFoundError(`Member ${memberId} not found`);
-    this.tasks.update(taskId, { assignee_id: memberId });
-    return this.tasks.get(taskId)!;
+  async assignTask(taskId: number, memberId: number): Promise<Task> {
+    if (!await this.members.get(memberId)) throw new NotFoundError(`Member ${memberId} not found`);
+    await this.tasks.update(taskId, { assignee_id: memberId });
+    return (await this.tasks.get(taskId))!;
   }
 
-  workload(projectId: number): WorkloadRow[] {
-    const p = this.projects.get(projectId)!;
+  async workload(projectId: number): Promise<WorkloadRow[]> {
+    const p = (await this.projects.get(projectId))!;
     const window = countWorkdays(p.start_date, p.deadline);
-    const tasks = this.tasks.listByProject(projectId);
-    return this.members.listByProject(projectId).map((m) => {
+    const tasks = await this.tasks.listByProject(projectId);
+    return (await this.members.listByProject(projectId)).map((m) => {
       const mine = tasks.filter((t) => t.assignee_id === m.id);
       const assigned = mine.reduce((s, t) => s + t.estimated_hours, 0);
       const cap = window * this.hoursPerDay(m);
@@ -54,11 +54,11 @@ export class ResourceService {
     });
   }
 
-  remainingWorkload(projectId: number, asOf: string): RemainingRow[] {
-    const p = this.projects.get(projectId)!;
+  async remainingWorkload(projectId: number, asOf: string): Promise<RemainingRow[]> {
+    const p = (await this.projects.get(projectId))!;
     const capDays = countWorkdays(maxDate(asOf, p.start_date), p.deadline);
-    const tasks = this.tasks.listByProject(projectId);
-    return this.members.listByProject(projectId).map((m) => {
+    const tasks = await this.tasks.listByProject(projectId);
+    return (await this.members.listByProject(projectId)).map((m) => {
       const rem = tasks.filter((t) => t.assignee_id === m.id && t.status !== "done")
         .reduce((s, t) => s + t.estimated_hours * (1 - t.percent_complete / 100), 0);
       const cap = capDays * this.hoursPerDay(m);
@@ -68,17 +68,17 @@ export class ResourceService {
   }
 
   /** Give every unassigned task to the least-loaded matching member. Returns count assigned. */
-  autoAssignUnassigned(projectId: number): number {
-    const members = this.members.listByProject(projectId);
+  async autoAssignUnassigned(projectId: number): Promise<number> {
+    const members = await this.members.listByProject(projectId);
     if (!members.length) return 0;
-    const tasks = this.tasks.listByProject(projectId);
+    const tasks = await this.tasks.listByProject(projectId);
     const load = new Map(members.map((m) => [m.id, tasks.filter((t) => t.assignee_id === m.id).reduce((s, t) => s + t.estimated_hours, 0)]));
     let n = 0;
     for (const t of tasks.filter((x) => x.assignee_id === null).sort((a, b) => b.estimated_hours - a.estimated_hours)) {
       const matching = members.filter((m) => rolesMatch(m.role, t.role_required));
       const pool = matching.length ? matching : members;
       const best = pool.reduce((a, b) => (load.get(a.id)! / this.hoursPerDay(a) <= load.get(b.id)! / this.hoursPerDay(b) ? a : b));
-      this.tasks.update(t.id, { assignee_id: best.id });
+      await this.tasks.update(t.id, { assignee_id: best.id });
       load.set(best.id, load.get(best.id)! + t.estimated_hours);
       n++;
     }
@@ -86,12 +86,12 @@ export class ResourceService {
   }
 
   /** Move not-started tasks from over-utilised members to under-utilised same-role members. */
-  rebalance(projectId: number): number {
+  async rebalance(projectId: number): Promise<number> {
     let moves = 0;
     for (let i = 0; i < 50; i++) {
-      const wl = new Map(this.workload(projectId).map((w) => [w.member_id, w]));
-      const members = new Map(this.members.listByProject(projectId).map((m) => [m.id, m]));
-      const tasks = this.tasks.listByProject(projectId);
+      const wl = new Map((await this.workload(projectId)).map((w) => [w.member_id, w]));
+      const members = new Map((await this.members.listByProject(projectId)).map((m) => [m.id, m]));
+      const tasks = await this.tasks.listByProject(projectId);
       let moved = false;
       for (const [mid, w] of [...wl].sort((a, b) => b[1].utilization_pct - a[1].utilization_pct)) {
         if (w.utilization_pct <= 100) break;
@@ -104,7 +104,7 @@ export class ResourceService {
           const cap = wl.get(alt.id)!.capacity_hours || 1;
           const after = ((wl.get(alt.id)!.assigned_hours + t.estimated_hours) / cap) * 100;
           if (after < w.utilization_pct) {
-            this.tasks.update(t.id, { assignee_id: alt.id });
+            await this.tasks.update(t.id, { assignee_id: alt.id });
             moves++;
             moved = true;
             break;

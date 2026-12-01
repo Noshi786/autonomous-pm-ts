@@ -20,15 +20,15 @@ export class PlannerAgent extends BaseAgent {
   readonly name = "planner";
   async run(state: PMState) {
     const pid = state.project_id, attempt = state.plan_attempts ?? 0;
-    const cap = this.tools.getCapacitySummary(pid);
+    const cap = await this.tools.getCapacitySummary(pid);
     const feedback = (state.issues ?? []).filter((i) => i.severity === "error").map((i) => i.message);
-    const p = this.tools.getProject(pid);
+    const p = await this.tools.getProject(pid);
     const ctx = { project: { name: p.name, goal: p.goal, deliverables: p.deliverables, constraints: p.constraints, start_date: p.start_date, deadline: p.deadline },
       roles: cap.roles, members: cap.members, total_capacity_hours: cap.total_capacity_hours, feedback, attempt };
     const plan = await this.llm.structured(PLANNER_INSTRUCTIONS, "Create the task plan.", PlanOutput, ctx,
       { agent: this.name, projectId: pid, tools: ["get_capacity_summary"], outputGuardrails: ["plan_sanity"], session: "planner" });
-    const res = this.tools.replacePlanTasks(pid, plan.tasks);
-    const msg = this.log(pid, `Attempt ${attempt + 1}: created ${res.created} tasks in ${plan.milestones.length} milestones` +
+    const res = await this.tools.replacePlanTasks(pid, plan.tasks);
+    const msg = await this.log(pid, `Attempt ${attempt + 1}: created ${res.created} tasks in ${plan.milestones.length} milestones` +
       (feedback.length ? ` (addressing ${feedback.length} validator issues)` : ""));
     return { plan_attempts: attempt + 1, issues: [], trace: [msg] };
   }

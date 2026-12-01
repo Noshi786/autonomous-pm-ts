@@ -15,10 +15,10 @@ export class BriefAnalyzerAgent extends BaseAgent {
   async run(state: PMState) {
     const a = await this.llm.structured(SYSTEM, "Analyze this project brief.", BriefAnalysis, { brief: state.brief },
       { agent: this.name, brief: state.brief, inputGuardrails: ["brief_quality"] });
-    const p = this.tools.createProject({ name: a.project_name, goal: a.goal, duration_weeks: a.duration_weeks, brief: state.brief,
+    const p = await this.tools.createProject({ name: a.project_name, goal: a.goal, duration_weeks: a.duration_weeks, brief: state.brief,
       deliverables: a.deliverables, constraints: a.constraints, start_date: state.start_date });
-    for (const m of a.team) this.tools.addTeamMember(p.id, m.name, m.role, m.skills, m.hours_per_week);
-    const msg = this.log(p.id, `Created project #${p.id} '${p.name}' (${p.start_date} -> ${p.deadline}) with ${a.team.length} members`);
+    for (const m of a.team) await this.tools.addTeamMember(p.id, m.name, m.role, m.skills, m.hours_per_week);
+    const msg = await this.log(p.id, `Created project #${p.id} '${p.name}' (${p.start_date} -> ${p.deadline}) with ${a.team.length} members`);
     return { project_id: p.id, analysis: a as Record<string, unknown>, plan_attempts: 0, recovery_attempts: 0, trace: [msg] };
   }
 }

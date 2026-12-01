@@ -15,31 +15,31 @@ export interface TaskSpec {
 export class TaskService {
   constructor(private tasks: TaskRepo) {}
 
-  createTask(projectId: number, s: TaskSpec): Task {
+  async createTask(projectId: number, s: TaskSpec): Promise<Task> {
     if (!s.title.trim()) throw new ValidationError("Task title is required");
     if (!(s.estimated_hours > 0)) throw new ValidationError(`Task '${s.title}': estimated_hours must be positive`);
     const priority = [1, 2, 3].includes(s.priority ?? 2) ? s.priority ?? 2 : 2;
     return this.tasks.create({ ...s, title: s.title.trim(), project_id: projectId, priority });
   }
-  createTasksBulk(projectId: number, specs: TaskSpec[]): Task[] {
-    return specs.map((s) => this.createTask(projectId, s));
+  async createTasksBulk(projectId: number, specs: TaskSpec[]): Promise<Task[]> {
+    return Promise.all(specs.map((s) => this.createTask(projectId, s)));
   }
-  getTask(id: number): Task {
-    const t = this.tasks.get(id);
+  async getTask(id: number): Promise<Task> {
+    const t = await this.tasks.get(id);
     if (!t) throw new NotFoundError(`Task ${id} not found`);
     return t;
   }
-  getByKey(projectId: number, key: string): Task {
-    const t = this.tasks.getByKey(projectId, key);
+  async getByKey(projectId: number, key: string): Promise<Task> {
+    const t = await this.tasks.getByKey(projectId, key);
     if (!t) throw new NotFoundError(`Task key '${key}' not found in project ${projectId}`);
     return t;
   }
-  listTasks(projectId: number): Task[] {
+  listTasks(projectId: number): Promise<Task[]> {
     return this.tasks.listByProject(projectId);
   }
-  updateTask(id: number, fields: Record<string, unknown>): Task {
-    this.getTask(id);
-    this.tasks.update(id, fields);
+  async updateTask(id: number, fields: Record<string, unknown>): Promise<Task> {
+    await this.getTask(id);
+    await this.tasks.update(id, fields);
     return this.getTask(id);
   }
 }

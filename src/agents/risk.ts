@@ -9,14 +9,14 @@ export class RiskAgent extends BaseAgent {
   readonly name = "risk";
   async run(state: PMState) {
     const pid = state.project_id;
-    let risks = this.tools.detectRisks(pid, state.as_of);
+    let risks = await this.tools.detectRisks(pid, state.as_of);
     if (risks.length) {
       const ctx = { risks: risks.map((r) => ({ id: r.id, category: r.category, severity: r.severity, description: r.description })) };
       const plan = await this.llm.structured(SYSTEM, "Recommend mitigations.", RiskMitigationPlan, ctx, { agent: this.name, projectId: pid });
-      this.tools.setRiskRecommendations(plan.items);
-      risks = this.tools.listRisks(pid);
+      await this.tools.setRiskRecommendations(plan.items);
+      risks = await this.tools.listRisks(pid);
     }
     const count = (s: string) => risks.filter((r) => r.severity === s).length;
-    return { risks, trace: [this.log(pid, `Detected ${risks.length} risks {critical: ${count("critical")}, high: ${count("high")}, medium: ${count("medium")}, low: ${count("low")}}`)] };
+    return { risks, trace: [await this.log(pid, `Detected ${risks.length} risks {critical: ${count("critical")}, high: ${count("high")}, medium: ${count("medium")}, low: ${count("low")}}`)] };
   }
 }

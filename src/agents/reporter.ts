@@ -13,7 +13,7 @@ export class ReporterAgent extends BaseAgent {
   async run(state: PMState) {
     const pid = state.project_id;
     const asOf = state.as_of || today();
-    const data = this.tools.buildReportData(pid, asOf);
+    const data = await this.tools.buildReportData(pid, asOf);
     const g = data.progress;
     const slim = { health: data.health, project: { name: data.project.name, goal: data.project.goal, deadline: data.project.deadline },
       progress: { planned_pct: g.planned_pct, actual_pct: g.actual_pct, spi: g.spi, status_counts: g.status_counts, milestones: g.milestones },
@@ -21,6 +21,6 @@ export class ReporterAgent extends BaseAgent {
     const narrative = await this.llm.structured(SYSTEM, "Write the stakeholder report narrative.", ReportNarrative, { report: slim },
       { agent: this.name, projectId: pid, session: "reporter" });
     const out = this.tools.renderAndSaveReport(data, narrative, state.recovery_actions ?? [], state.risks_history ?? []);
-    return { report_path: out.path, report_markdown: out.markdown, trace: [this.log(pid, `Report written to ${out.path} (health ${data.health})`)] };
+    return { report_path: out.path, report_markdown: out.markdown, trace: [await this.log(pid, `Report written to ${out.path} (health ${data.health})`)] };
   }
 }

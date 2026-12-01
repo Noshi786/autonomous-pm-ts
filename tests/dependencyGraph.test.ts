@@ -23,16 +23,16 @@ const task = (id: number): Task => ({
 });
 
 describe("task dependency graph", () => {
-  it("lays out prerequisites before dependent tasks and preserves independent work", () => {
-    const { svc, project } = setup();
-    const first = svc.tasks.createTask(project.id, { title: "Design API", estimated_hours: 8 });
-    const next = svc.tasks.createTask(project.id, { title: "Implement API", estimated_hours: 16 });
-    const last = svc.tasks.createTask(project.id, { title: "Integrate UI", estimated_hours: 12 });
-    const independent = svc.tasks.createTask(project.id, { title: "Write docs", estimated_hours: 4 });
-    svc.deps.addDependency(next.id, first.id);
-    svc.deps.addDependency(last.id, next.id);
+  it("lays out prerequisites before dependent tasks and preserves independent work", async () => {
+    const { svc, project } = await setup();
+    const first = await svc.tasks.createTask(project.id, { title: "Design API", estimated_hours: 8 });
+    const next = await svc.tasks.createTask(project.id, { title: "Implement API", estimated_hours: 16 });
+    const last = await svc.tasks.createTask(project.id, { title: "Integrate UI", estimated_hours: 12 });
+    const independent = await svc.tasks.createTask(project.id, { title: "Write docs", estimated_hours: 4 });
+    await svc.deps.addDependency(next.id, first.id);
+    await svc.deps.addDependency(last.id, next.id);
 
-    const graph = layoutTaskGraph(svc.tasks.listTasks(project.id), svc.deps.listEdges(project.id));
+    const graph = layoutTaskGraph(await svc.tasks.listTasks(project.id), await svc.deps.listEdges(project.id));
     const position = (id: number) => graph.nodes.find((node) => node.task.id === id)!;
 
     expect(graph.hasCycle).toBe(false);

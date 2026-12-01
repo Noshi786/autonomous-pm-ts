@@ -11,7 +11,7 @@ import type { Spec } from "../agents/schemas";
 import type { Settings } from "../config";
 import type { PMContext } from "../sdk/context";
 import { INPUT_GUARDRAILS, OUTPUT_GUARDRAILS } from "../sdk/guardrails";
-import { SqliteSession } from "../sdk/sqliteSession";
+import { TursoSession } from "../sdk/tursoSession";
 import { buildSpecialist } from "../sdk/specialists";
 import { SDK_TOOLS } from "../sdk/tools";
 import type { PMTools } from "../tools/pmTools";
@@ -58,7 +58,7 @@ export class AgentsSdkLLM implements LLM {
       if (!this.serverSessions.has(key)) this.serverSessions.set(key, new OpenAIConversationsSession());
       return this.serverSessions.get(key)!;
     }
-    return new SqliteSession(this.o.tools.s.sessions, key);
+    return new TursoSession(this.o.tools.s.sessions, key);
   }
 
   async structured<T>(system: string, instruction: string, spec: Spec<T>, context?: Record<string, unknown>, opts: CallOptions = {}): Promise<T> {

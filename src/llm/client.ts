@@ -20,7 +20,7 @@ export interface CallOptions {
   inputGuardrails?: Array<"brief_quality">;
   outputGuardrails?: Array<"plan_sanity">;
   handoffs?: Array<"escalation_analyst">;
-  /** Conversation memory key; same key => the agent remembers earlier turns (persisted in SQLite). */
+  /** Conversation memory key; same key => the agent remembers earlier turns (persisted in Turso/local DB). */
   session?: string;
   agentsAsTools?: Array<"escalation_analyst">;
   requireRecoveryApproval?: boolean;

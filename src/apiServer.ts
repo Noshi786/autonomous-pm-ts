@@ -1,6 +1,7 @@
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { loadSettings } from "./config";
 import { buildServices } from "./container";
 import { RecruitmentAgent } from "./agents/recruitment";
@@ -64,46 +65,46 @@ async function recruitmentAgent() {
   return new RecruitmentAgent(await makeLlm(settings, tools), services.recruitment);
 }
 
-async function handleApi(req: IncomingMessage, res: ServerResponse, path: string) {
+export async function handleApi(req: IncomingMessage, res: ServerResponse, path: string) {
   if (req.method === "GET" && path === "/api/health") {
     json(res, 200, { ok: true });
     return;
   }
   if (req.method === "GET" && path === "/api/projects") {
-    json(res, 200, services.projects.listProjects().reverse());
+    json(res, 200, (await services.projects.listProjects()).reverse());
     return;
   }
   const id = projectIdFrom(path);
   if (req.method === "GET" && id !== undefined) {
-    const project = services.projects.getProject(id);
+    const project = await services.projects.getProject(id);
     json(res, 200, {
       project,
-      members: services.projects.listMembers(id),
-      tasks: services.tasks.listTasks(id),
-      dependencies: services.deps.listEdges(id),
-      workload: services.resources.workload(id),
-      progress: services.progress.projectProgress(id, today()),
-      risks: services.risks.listRisks(id),
-      activity: services.logs.listLogs(id).slice(-8).reverse(),
+      members: await services.projects.listMembers(id),
+      tasks: await services.tasks.listTasks(id),
+      dependencies: await services.deps.listEdges(id),
+      workload: await services.resources.workload(id),
+      progress: await services.progress.projectProgress(id, today()),
+      risks: await services.risks.listRisks(id),
+      activity: (await services.logs.listLogs(id)).slice(-8).reverse(),
     });
     return;
   }
   const reportMatch = path.match(/^\/api\/projects\/(\d+)\/report$/);
   if (req.method === "GET" && reportMatch) {
     const reportId = Number(reportMatch[1]);
-    const data = services.reports.buildReportData(reportId, today());
+    const data = await services.reports.buildReportData(reportId, today());
     json(res, 200, { markdown: services.reports.renderMarkdown(data) });
     return;
   }
   const recruitmentMatch = path.match(/^\/api\/projects\/(\d+)\/recruitment$/);
   if (req.method === "GET" && recruitmentMatch) {
-    json(res, 200, services.recruitment.listProject(Number(recruitmentMatch[1])));
+    json(res, 200, await services.recruitment.listProject(Number(recruitmentMatch[1])));
     return;
   }
   const recruitmentJobsMatch = path.match(/^\/api\/projects\/(\d+)\/recruitment\/jobs$/);
   if (req.method === "POST" && recruitmentJobsMatch) {
     const body = await bodyJson(req);
-    const job = services.recruitment.createJob(
+    const job = await services.recruitment.createJob(
       Number(recruitmentJobsMatch[1]),
       typeof body.title === "string" ? body.title : "",
       typeof body.description === "string" ? body.description : "",
@@ -122,7 +123,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   const jobCandidatesMatch = path.match(/^\/api\/projects\/(\d+)\/recruitment\/jobs\/(\d+)\/candidates$/);
   if (req.method === "POST" && jobCandidatesMatch) {
     const body = await bodyJson(req);
-    const candidate = services.recruitment.addCandidate(
+    const candidate = await services.recruitment.addCandidate(
       Number(jobCandidatesMatch[1]),
       Number(jobCandidatesMatch[2]),
       typeof body.name === "string" ? body.name : "",
@@ -147,7 +148,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
     const body = await bodyJson(req);
     if (body.status !== "pending" && body.status !== "reviewed")
       throw new ValidationError("Review status must be 'pending' or 'reviewed'.");
-    json(res, 200, services.recruitment.setReviewStatus(
+    json(res, 200, await services.recruitment.setReviewStatus(
       Number(candidateReviewMatch[1]),
       Number(candidateReviewMatch[2]),
       body.status,
@@ -156,7 +157,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   }
   const candidateDeleteMatch = path.match(/^\/api\/projects\/(\d+)\/recruitment\/candidates\/(\d+)$/);
   if (req.method === "DELETE" && candidateDeleteMatch) {
-    services.recruitment.deleteCandidate(
+    await services.recruitment.deleteCandidate(
       Number(candidateDeleteMatch[1]),
       Number(candidateDeleteMatch[2]),
     );
@@ -165,7 +166,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
   }
   const jobDeleteMatch = path.match(/^\/api\/projects\/(\d+)\/recruitment\/jobs\/(\d+)$/);
   if (req.method === "DELETE" && jobDeleteMatch) {
-    services.recruitment.deleteJob(Number(jobDeleteMatch[1]), Number(jobDeleteMatch[2]));
+    await services.recruitment.deleteJob(Number(jobDeleteMatch[1]), Number(jobDeleteMatch[2]));
     json(res, 200, { deleted: true });
     return;
   }
@@ -192,7 +193,7 @@ async function handleApi(req: IncomingMessage, res: ServerResponse, path: string
     const status = body.status;
     if (status !== undefined && !["todo", "in_progress", "done", "blocked"].includes(String(status)))
       throw Object.assign(new Error("Invalid task status."), { statusCode: 400 });
-    const updated = tools.recordProgress(Number(taskMatch[1]), {
+    const updated = await tools.recordProgress(Number(taskMatch[1]), {
       percent_complete: typeof body.percent_complete === "number" ? body.percent_complete : undefined,
       status: status as "todo" | "in_progress" | "done" | "blocked" | undefined,
       hours_spent: typeof body.hours_spent === "number" ? body.hours_spent : 0,
@@ -234,12 +235,19 @@ function serveBuiltApp(req: IncomingMessage, res: ServerResponse, urlPath: strin
 }
 
 const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
-const server = createServer(async (req, res) => {
+const host = process.env.HOST ?? (process.env.PORT ? "0.0.0.0" : "127.0.0.1");
+export async function handleRequest(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   try {
-    if (url.pathname.startsWith("/api/")) await handleApi(req, res, url.pathname);
-    else if (req.method === "GET") serveBuiltApp(req, res, url.pathname);
-    else json(res, 405, { error: "Method not allowed." });
+    if (!url.pathname.startsWith("/api/")) {
+      if (req.method === "GET") serveBuiltApp(req, res, url.pathname);
+      else json(res, 405, { error: "Method not allowed." });
+      return;
+    }
+    if (process.env.VERCEL && (!settings.tursoDatabaseUrl || !settings.tursoAuthToken))
+      throw Object.assign(new Error("Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN in Vercel Project Environment Variables."), { statusCode: 503 });
+    await services.db.ensureReady();
+    await handleApi(req, res, url.pathname);
   } catch (error) {
     const status = typeof error === "object" && error !== null && "statusCode" in error
       ? Number((error as { statusCode: unknown }).statusCode)
@@ -249,6 +257,9 @@ const server = createServer(async (req, res) => {
       : 500;
     json(res, status, { error: error instanceof Error ? error.message : "Unexpected server error." });
   }
-});
+}
 
-server.listen(port, "127.0.0.0", () => console.log(`Project workspace API: http://127.0.0.1:${port}`));
+const server = createServer(handleRequest);
+const entryPath = process.argv[1] ? pathToFileURL(resolve(process.argv[1])).href : "";
+if (import.meta.url === entryPath)
+  server.listen(port, host, () => console.log(`Project workspace API: http://${host}:${port}`));

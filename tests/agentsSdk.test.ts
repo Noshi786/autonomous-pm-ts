@@ -31,7 +31,7 @@ describe("Agents SDK backend", () => {
     expect(e.llm.stats.runs).toBeGreaterThanOrEqual(6);
   });
 
-  it("agents call function tools (agent -> tool -> service -> SQLite)", async () => {
+  it("agents call function tools (agent -> tool -> service -> Turso)", async () => {
     const e = make();
     await run(e.app);
     expect(e.stats.toolCalls).toContain("get_capacity_summary"); // planner
@@ -45,20 +45,20 @@ describe("Agents SDK backend", () => {
     expect(e.stats.toolCalls).toEqual([]);
   });
 
-  it("persists chat threads (sessions) in SQLite", async () => {
+  it("persists chat threads (sessions) in Turso", async () => {
     const e = make();
     const out = await run(e.app);
     const repo = e.tools.s.sessions;
-    expect(repo.count(`p${out.project_id}:planner`)).toBeGreaterThan(0);
-    expect(repo.count(`p${out.project_id}:monitor`)).toBeGreaterThan(0);
-    expect(repo.count(`p${out.project_id}:reporter`)).toBeGreaterThan(0);
+    expect(await repo.count(`p${out.project_id}:planner`)).toBeGreaterThan(0);
+    expect(await repo.count(`p${out.project_id}:monitor`)).toBeGreaterThan(0);
+    expect(await repo.count(`p${out.project_id}:reporter`)).toBeGreaterThan(0);
   });
 
   it("the planner remembers earlier attempts when replanning (same session)", async () => {
     const e = make({}, true); // over-plans first -> validator fails -> replan
     const out = await e.app.invoke({ brief: BRIEF, mode: "plan_only" }, { recursionLimit: 80 });
     expect(out.plan_attempts).toBeGreaterThanOrEqual(2);
-    const turns = e.tools.s.sessions.list(`p${out.project_id}:planner`).filter((j) => JSON.parse(j).role === "user");
+    const turns = (await e.tools.s.sessions.list(`p${out.project_id}:planner`)).filter((j) => JSON.parse(j).role === "user");
     expect(turns.length).toBeGreaterThanOrEqual(2); // both attempts live in one thread
   });
 
@@ -84,8 +84,8 @@ describe("Agents SDK backend", () => {
   it("memory survives a later monitor run (reporter sees its earlier report)", async () => {
     const e = make();
     const first = await run(e.app);
-    const before = e.tools.s.sessions.count(`p${first.project_id}:reporter`);
+    const before = await e.tools.s.sessions.count(`p${first.project_id}:reporter`);
     await e.app.invoke({ mode: "monitor", project_id: first.project_id, as_of: first.as_of }, { recursionLimit: 80 });
-    expect(e.tools.s.sessions.count(`p${first.project_id}:reporter`)).toBeGreaterThan(before);
+    expect(await e.tools.s.sessions.count(`p${first.project_id}:reporter`)).toBeGreaterThan(before);
   });
 });

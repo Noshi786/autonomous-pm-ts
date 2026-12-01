@@ -20,7 +20,7 @@ export class RecruitmentAgent {
   constructor(private llm: LLM, private recruitment: RecruitmentService) {}
 
   async analyzeJob(projectId: number, jobId: number) {
-    const job = this.recruitment.getJob(projectId, jobId);
+    const job = await this.recruitment.getJob(projectId, jobId);
     const analysis = await this.llm.structured(
       JOB_ANALYSIS_INSTRUCTIONS,
       "Analyze this job description.",
@@ -32,8 +32,8 @@ export class RecruitmentAgent {
   }
 
   async assessCandidate(projectId: number, candidateId: number) {
-    const candidate = this.recruitment.getCandidate(projectId, candidateId);
-    const job = this.recruitment.getJob(projectId, candidate.job_id);
+    const candidate = await this.recruitment.getCandidate(projectId, candidateId);
+    const job = await this.recruitment.getJob(projectId, candidate.job_id);
     if (!job.analysis) throw new ValidationError("Analyze the job description before assessing candidates.");
 
     const output = await this.llm.structured(

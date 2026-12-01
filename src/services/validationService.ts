@@ -26,9 +26,9 @@ export class ValidationService {
   constructor(private projects: ProjectRepo, private tasks: TaskRepo, private members: MemberRepo,
               private resources: ResourceService, private deps: DependencyService) {}
 
-  validatePlan(projectId: number): PlanValidation {
-    const project = this.projects.get(projectId)!;
-    const tasks = this.tasks.listByProject(projectId);
+  async validatePlan(projectId: number): Promise<PlanValidation> {
+    const project = (await this.projects.get(projectId))!;
+    const tasks = await this.tasks.listByProject(projectId);
     const issues: Issue[] = [];
     const add = (code: string, severity: Issue["severity"], message: string) => issues.push({ code, severity, message });
 
@@ -40,13 +40,13 @@ export class ValidationService {
       add("DELIVERABLE_COVERAGE", "error",
         `Deliverable '${deliverable}' is not explicitly named in a task title or description.`);
     }
-    if (this.deps.hasCycle(projectId)) add("CYCLE", "error", "Dependency graph contains a cycle.");
+    if (await this.deps.hasCycle(projectId)) add("CYCLE", "error", "Dependency graph contains a cycle.");
     for (const t of tasks) {
       if (t.assignee_id === null) add("UNASSIGNED", "error", `Task '${t.title}' has no assignee.`);
       if (!t.end_date) add("UNSCHEDULED", "error", `Task '${t.title}' has no dates.`);
       if (t.estimated_hours > 80) add("TASK_TOO_LARGE", "warning", `Task '${t.title}' is ${t.estimated_hours.toFixed(0)}h; split into smaller tasks.`);
     }
-    const wl = this.resources.workload(projectId);
+    const wl = await this.resources.workload(projectId);
     for (const w of wl) {
       if (w.utilization_pct > 100)
         add("OVERLOAD", "error", `${w.name} (${w.role}) has ${w.assigned_hours}h assigned but only ${w.capacity_hours}h capacity (${w.utilization_pct}%). Reduce scope for this role.`);

@@ -47,78 +47,78 @@ export class RecruitmentRepo {
     };
   }
 
-  createJob(projectId: number, title: string, description: string): RecruitmentJob {
-    const id = this.db.run(
+  async createJob(projectId: number, title: string, description: string): Promise<RecruitmentJob> {
+    const id = await this.db.run(
       "INSERT INTO recruitment_jobs(project_id,title,description) VALUES(?,?,?)",
       projectId, title, description,
     );
-    return this.getJob(id)!;
+    return (await this.getJob(id))!;
   }
 
-  getJob(id: number): RecruitmentJob | undefined {
-    const row = this.db.get<any>("SELECT * FROM recruitment_jobs WHERE id=?", id);
+  async getJob(id: number): Promise<RecruitmentJob | undefined> {
+    const row = await this.db.get<any>("SELECT * FROM recruitment_jobs WHERE id=?", id);
     return row ? this.mapJob(row) : undefined;
   }
 
-  listJobs(projectId: number): RecruitmentJob[] {
-    return this.db.all<any>(
+  async listJobs(projectId: number): Promise<RecruitmentJob[]> {
+    return (await this.db.all<any>(
       "SELECT * FROM recruitment_jobs WHERE project_id=? ORDER BY id DESC",
       projectId,
-    ).map((row) => this.mapJob(row));
+    )).map((row) => this.mapJob(row));
   }
 
-  saveJobAnalysis(id: number, analysis: JobAnalysis): RecruitmentJob {
-    this.db.run("UPDATE recruitment_jobs SET analysis_json=? WHERE id=?", JSON.stringify(analysis), id);
-    return this.getJob(id)!;
+  async saveJobAnalysis(id: number, analysis: JobAnalysis): Promise<RecruitmentJob> {
+    await this.db.run("UPDATE recruitment_jobs SET analysis_json=? WHERE id=?", JSON.stringify(analysis), id);
+    return (await this.getJob(id))!;
   }
 
-  deleteJob(id: number): void {
-    this.db.run("DELETE FROM recruitment_jobs WHERE id=?", id);
+  async deleteJob(id: number): Promise<void> {
+    await this.db.run("DELETE FROM recruitment_jobs WHERE id=?", id);
   }
 
-  createCandidate(projectId: number, jobId: number, name: string, resumeText: string): RecruitmentCandidate {
-    const id = this.db.run(
+  async createCandidate(projectId: number, jobId: number, name: string, resumeText: string): Promise<RecruitmentCandidate> {
+    const id = await this.db.run(
       "INSERT INTO recruitment_candidates(project_id,job_id,candidate_name,resume_text) VALUES(?,?,?,?)",
       projectId, jobId, name, resumeText,
     );
-    return this.getCandidate(id)!;
+    return (await this.getCandidate(id))!;
   }
 
-  getCandidate(id: number): RecruitmentCandidate | undefined {
-    const row = this.db.get<any>("SELECT * FROM recruitment_candidates WHERE id=?", id);
+  async getCandidate(id: number): Promise<RecruitmentCandidate | undefined> {
+    const row = await this.db.get<any>("SELECT * FROM recruitment_candidates WHERE id=?", id);
     return row ? this.mapCandidate(row) : undefined;
   }
 
-  listCandidates(jobId: number): RecruitmentCandidate[] {
-    return this.db.all<any>(
+  async listCandidates(jobId: number): Promise<RecruitmentCandidate[]> {
+    return (await this.db.all<any>(
       "SELECT * FROM recruitment_candidates WHERE job_id=? ORDER BY id DESC",
       jobId,
-    ).map((row) => this.mapCandidate(row));
+    )).map((row) => this.mapCandidate(row));
   }
 
-  saveCandidateAssessment(
+  async saveCandidateAssessment(
     id: number,
     profile: CandidateProfile,
     assessment: CandidateAssessment,
-  ): RecruitmentCandidate {
-    this.db.run(
+  ): Promise<RecruitmentCandidate> {
+    await this.db.run(
       `UPDATE recruitment_candidates
        SET profile_json=?, assessment_json=?, review_status='pending', updated_at=CURRENT_TIMESTAMP
        WHERE id=?`,
       JSON.stringify(profile), JSON.stringify(assessment), id,
     );
-    return this.getCandidate(id)!;
+    return (await this.getCandidate(id))!;
   }
 
-  setReviewStatus(id: number, status: RecruitmentReviewStatus): RecruitmentCandidate {
-    this.db.run(
+  async setReviewStatus(id: number, status: RecruitmentReviewStatus): Promise<RecruitmentCandidate> {
+    await this.db.run(
       "UPDATE recruitment_candidates SET review_status=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
       status, id,
     );
-    return this.getCandidate(id)!;
+    return (await this.getCandidate(id))!;
   }
 
-  deleteCandidate(id: number): void {
-    this.db.run("DELETE FROM recruitment_candidates WHERE id=?", id);
+  async deleteCandidate(id: number): Promise<void> {
+    await this.db.run("DELETE FROM recruitment_candidates WHERE id=?", id);
   }
 }

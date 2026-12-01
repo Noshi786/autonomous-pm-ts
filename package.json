@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Autonomous Project Management System (LangGraph.js + OpenAI SDK + SQLite)",
+  "description": "Autonomous Project Management System (LangGraph.js + OpenAI SDK + Turso/libSQL)",
   "scripts": {
     "start": "tsx src/main.ts",
     "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
@@ -22,7 +22,8 @@
     "@langchain/core": "^1.5.1",
     "@langchain/langgraph": "^1.7.5",
     "@openai/agents": "^0.22.0",
-    "better-sqlite3": "^13.2.0",
+    "@tursodatabase/database": "^0.8.4",
+    "@tursodatabase/serverless": "^1.4.1",
     "dotenv": "^18.0.10",
     "lucide-react": "^0.468.0",
     "openai": "^7.63.0",
@@ -31,7 +32,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",
@@ -43,7 +43,6 @@
     "vitest": "^5.1.1"
   },
   "allowScripts": {
-    "better-sqlite3@13.2.0": true,
     "esbuild@0.28.2": true,
     "esbuild@0.25.12": true
   }

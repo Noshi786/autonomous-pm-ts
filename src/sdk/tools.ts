@@ -1,5 +1,5 @@
 /**
- * Agents SDK function tools. Each one is a thin wrapper: tool -> PMTools -> service -> repository -> SQLite.
+ * Agents SDK function tools. Each one is a thin wrapper: tool -> PMTools -> service -> repository -> Turso.
  * They take no arguments; project id / date come from the run context, so the model cannot touch other projects.
  */
 import { tool } from "@openai/agents";
@@ -8,13 +8,13 @@ import type { ToolName } from "../llm/client";
 import type { PMContext } from "./context";
 
 const noArgs = z.object({});
-const mk = (name: ToolName, description: string, fn: (c: PMContext) => unknown) =>
+const mk = (name: ToolName, description: string, fn: (c: PMContext) => Promise<unknown>) =>
   tool({
     name, description, parameters: noArgs,
     execute: async (_input, runCtx) => {
       const c = runCtx?.context as PMContext;
       if (c?.projectId === undefined) return JSON.stringify({ error: "project not created yet" });
-      return JSON.stringify(fn(c));
+      return JSON.stringify(await fn(c));
     },
   });
 
@@ -32,7 +32,7 @@ export const SDK_TOOLS: Record<ToolName, ReturnType<typeof mk>> = {
     execute: async (_input, runCtx) => {
       const c = runCtx?.context as PMContext;
       if (c?.projectId === undefined || !c.asOf) return JSON.stringify({ error: "project or as-of date not available" });
-      return JSON.stringify(c.tools.recover(c.projectId, c.asOf));
+      return JSON.stringify(await c.tools.recover(c.projectId, c.asOf));
     },
   }),
 };

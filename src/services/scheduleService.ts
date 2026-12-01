@@ -11,14 +11,14 @@ export interface ScheduleResult {
 export class ScheduleService {
   constructor(private projects: ProjectRepo, private tasks: TaskRepo, private members: MemberRepo, private defaultHpd: number) {}
 
-  scheduleProject(projectId: number, fromDate?: ISODate, persist = true): ScheduleResult {
-    const project = this.projects.get(projectId);
+  async scheduleProject(projectId: number, fromDate?: ISODate, persist = true): Promise<ScheduleResult> {
+    const project = await this.projects.get(projectId);
     if (!project) throw new NotFoundError(`Project ${projectId} not found`);
-    const tasks = new Map(this.tasks.listByProject(projectId).map((t) => [t.id, t]));
+    const tasks = new Map((await this.tasks.listByProject(projectId)).map((t) => [t.id, t]));
     if (!tasks.size) throw new ValidationError("Nothing to schedule: project has no tasks");
-    const members = new Map(this.members.listByProject(projectId).map((m) => [m.id, m]));
+    const members = new Map((await this.members.listByProject(projectId)).map((m) => [m.id, m]));
     const deps = new Map<number, Set<number>>([...tasks.keys()].map((i) => [i, new Set<number>()]));
-    for (const [a, b] of this.tasks.listDependencies(projectId)) deps.get(a)!.add(b);
+    for (const [a, b] of await this.tasks.listDependencies(projectId)) deps.get(a)!.add(b);
 
     const base = nextWorkday(maxDate(fromDate ?? project.start_date, project.start_date));
     const endDates = new Map<number, ISODate>();
@@ -73,7 +73,7 @@ export class ScheduleService {
         const t = tasks.get(i)!;
         const fields: Record<string, unknown> = { end_date: e };
         if (!(t.start_date && t.percent_complete > 0)) fields.start_date = s; // keep original start of started work
-        this.tasks.update(i, fields);
+        await this.tasks.update(i, fields);
       }
     }
     const projectEnd = [...endDates.values()].reduce((a, b) => (a > b ? a : b));

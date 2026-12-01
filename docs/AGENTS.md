@@ -1,8 +1,8 @@
 # Agents and their responsibilities
 
 The core project-management pipeline has **11 agents**. Each agent is thin: it builds a prompt (if it uses an LLM), calls the OpenAI SDK
-with a **Pydantic structured-output schema**, then calls **tools** (`src/tools/pmTools.ts`). It never touches
-SQLite or business rules directly.
+with structured output, then calls **tools** (`src/tools/pmTools.ts`). It never touches
+the database or business rules directly.
 
 | # | Agent | Type | Responsibility | Inputs -> Outputs | Tools / services used |
 |---|---|---|---|---|---|
@@ -46,7 +46,7 @@ resume skills and evidence, compares them with the saved job analysis, and prepa
 report. Both use structured Zod output through `src/agents/recruitment.ts`.
 
 The user explicitly starts each AI analysis after confirming authorization. Job descriptions and resume text are stored
-in SQLite by `RecruitmentService` and `RecruitmentRepo`; API list responses omit raw resume text. Candidate assessments
+in Turso by `RecruitmentService` and `RecruitmentRepo`; API list responses omit raw resume text. Candidate assessments
 are advisory and require human review. The dashboard supports pasted text and `.txt` files; PDF/DOCX parsing is not
 implemented. Deleting a candidate removes its resume and assessment; deleting a job cascades to its candidates.
 These operations are exposed through the local API and are independent of the LangGraph planning run.

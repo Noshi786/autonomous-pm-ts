@@ -42,31 +42,31 @@ function fakeLlm(outputs: unknown[]): LLM {
 }
 
 describe("recruitment workflow", () => {
-  it("validates job and candidate input, scopes access, and excludes resume text from summaries", () => {
-    const { svc, project } = setup();
-    const job = svc.recruitment.createJob(project.id, "Backend Engineer", description);
-    const candidate = svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
-    const workspace = svc.recruitment.listProject(project.id);
+  it("validates job and candidate input, scopes access, and excludes resume text from summaries", async () => {
+    const { svc, project } = await setup();
+    const job = await svc.recruitment.createJob(project.id, "Backend Engineer", description);
+    const candidate = await svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
+    const workspace = await svc.recruitment.listProject(project.id);
 
     expect(candidate).not.toHaveProperty("resume_text");
     expect(workspace.jobs[0].candidates[0]).not.toHaveProperty("resume_text");
-    expect(() => svc.recruitment.createJob(project.id, "x", description)).toThrow(/title/);
-    expect(() => svc.recruitment.addCandidate(project.id, job.id, "A", resume)).toThrow(/name/);
+    await expect(svc.recruitment.createJob(project.id, "x", description)).rejects.toThrow(/title/);
+    await expect(svc.recruitment.addCandidate(project.id, job.id, "A", resume)).rejects.toThrow(/name/);
 
-    const otherProject = svc.projects.createProject({ name: "Other", start_date: "2026-01-05", deadline: "2026-02-13" });
-    expect(() => svc.recruitment.getJob(otherProject.id, job.id)).toThrow(/not found/);
-    expect(() => svc.recruitment.getCandidate(otherProject.id, candidate.id)).toThrow(/not found/);
+    const otherProject = await svc.projects.createProject({ name: "Other", start_date: "2026-01-05", deadline: "2026-02-13" });
+    await expect(svc.recruitment.getJob(otherProject.id, job.id)).rejects.toThrow(/not found/);
+    await expect(svc.recruitment.getCandidate(otherProject.id, candidate.id)).rejects.toThrow(/not found/);
   });
 
   it("analyzes a role and assesses candidates through the LLM while retaining human review", async () => {
-    const { svc, project } = setup();
-    const job = svc.recruitment.createJob(project.id, "Backend Engineer", description);
-    const candidate = svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
+    const { svc, project } = await setup();
+    const job = await svc.recruitment.createJob(project.id, "Backend Engineer", description);
+    const candidate = await svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
     const llm = fakeLlm([analysis, { ...profile, ...assessment }]);
     const agent = new RecruitmentAgent(llm, svc.recruitment);
 
-    expect(() => svc.recruitment.saveCandidateAssessment(project.id, candidate.id, profile, assessment))
-      .toThrow(/Analyze the job description/);
+    await expect(svc.recruitment.saveCandidateAssessment(project.id, candidate.id, profile, assessment))
+      .rejects.toThrow(/Analyze the job description/);
 
     const analyzedJob = await agent.analyzeJob(project.id, job.id);
     expect(analyzedJob.analysis).toEqual(analysis);
@@ -76,18 +76,18 @@ describe("recruitment workflow", () => {
     expect(assessed.review_status).toBe("pending");
     expect(assessed).not.toHaveProperty("resume_text");
 
-    const reviewed = svc.recruitment.setReviewStatus(project.id, candidate.id, "reviewed");
+    const reviewed = await svc.recruitment.setReviewStatus(project.id, candidate.id, "reviewed");
     expect(reviewed.review_status).toBe("reviewed");
   });
 
-  it("deletes jobs together with their candidates and assessments", () => {
-    const { svc, project } = setup();
-    const job = svc.recruitment.createJob(project.id, "Backend Engineer", description);
-    svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
+  it("deletes jobs together with their candidates and assessments", async () => {
+    const { svc, project } = await setup();
+    const job = await svc.recruitment.createJob(project.id, "Backend Engineer", description);
+    await svc.recruitment.addCandidate(project.id, job.id, "Candidate A", resume);
 
-    svc.recruitment.deleteJob(project.id, job.id);
+    await svc.recruitment.deleteJob(project.id, job.id);
 
-    expect(svc.recruitment.listProject(project.id).jobs).toEqual([]);
-    expect(() => svc.recruitment.deleteJob(project.id, job.id)).toThrow(/not found/);
+    expect((await svc.recruitment.listProject(project.id)).jobs).toEqual([]);
+    await expect(svc.recruitment.deleteJob(project.id, job.id)).rejects.toThrow(/not found/);
   });
 });

@@ -11,5 +11,5 @@
     "jsx": "react-jsx",
     "types": ["node"]
   },
-  "include": ["src", "tests", "web/src", "vite.config.ts"]
+  "include": ["api", "src", "tests", "web/src", "vite.config.ts"]
 }
