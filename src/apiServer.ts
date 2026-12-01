@@ -233,7 +233,7 @@ function serveBuiltApp(req: IncomingMessage, res: ServerResponse, urlPath: strin
   createReadStream(file).pipe(res);
 }
 
-const port = Number(process.env.API_PORT ?? 3001);
+const port = Number(process.env.PORT ?? process.env.API_PORT ?? 3001);
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`);
   try {
@@ -251,4 +251,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => console.log(`Project workspace API: http://127.0.0.1:${port}`));
+server.listen(port, "127.0.0.0", () => console.log(`Project workspace API: http://127.0.0.1:${port}`));
