@@ -1,0 +1,1 @@
+Our startup needs a cross-platform food-delivery mobile app (iOS and Android) ready for a pilot in 10 weeks. The team is one mobile developer, two backend developers, one QA engineer and one product designer. Features: restaurant browsing, cart and checkout with payments, live order tracking, push notifications and an admin dashboard for restaurant owners.

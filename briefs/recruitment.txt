@@ -1,0 +1,1 @@
+We want to develop an AI recruitment and candidate screening system within six weeks. The team consists of two frontend developers, one backend developer and one UI/UX designer. The website needs to analyze job descriptions, extract candidate skills from resumes, compare candidates against requirements, and generate interview questions and evaluation reports.
