@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20 <25"
   },
   "dependencies": {
     "@langchain/core": "^1.5.1",
@@ -41,5 +41,10 @@
     "typescript": "^7.0.2",
     "vite": "^6.0.11",
     "vitest": "^5.1.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true,
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
   }
 }
