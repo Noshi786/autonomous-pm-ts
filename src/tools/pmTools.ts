@@ -121,16 +121,18 @@ export class PMTools {
   buildReportData(projectId: number, asOf: string) {
     return this.s.reports.buildReportData(projectId, asOf);
   }
- renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas.js").Risk[]) {
-  const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
-  // Vercel's filesystem is read-only except /tmp, so write there when deployed.
-  const dir = process.env.VERCEL ? join(tmpdir(), "reports") : this.settings.reportsDir;
-  let path = "";
-  try {
-    path = this.s.reports.saveReport(markdown, dir, data.project.id, data.as_of);
-  } catch (error) {
-    // The report is still built from the database on demand, so a failed file save must not crash the run.
-    console.warn("Could not save report file:", error instanceof Error ? error.message : error);
+  renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas.js").Risk[]) {
+    const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
+    const dir = process.env.VERCEL ? join(tmpdir(), "reports") : this.settings.reportsDir;
+    let path = "";
+    try {
+      path = this.s.reports.saveReport(markdown, dir, data.project.id, data.as_of);
+    } catch (error) {
+      console.warn("Could not save report file:", error instanceof Error ? error.message : error);
+    }
+    return { markdown, path };
   }
-  return { markdown, path };
- }}
+  log(projectId: number | null, agent: string, message: string) {
+    return this.s.logs.log(projectId, agent, message);
+  }
+}
