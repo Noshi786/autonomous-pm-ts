@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { loadSettings } from "./config";
-import { buildServices } from "./container";
-import { buildGraph } from "./graph/workflow";
-import { makeLlm } from "./llm/client";
-import { PMTools } from "./tools/pmTools";
+import { loadSettings } from "./config.js";
+import { buildServices } from "./container.js";
+import { buildGraph } from "./graph/workflow.js";
+import { makeLlm } from "./llm/client.js";
+import { PMTools } from "./tools/pmTools.js";
 
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,

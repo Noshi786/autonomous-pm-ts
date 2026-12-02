@@ -1,8 +1,8 @@
 /** Plan realism checks. Output feeds the planner as feedback when the plan is not viable. */
-import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos";
-import { addDays, countWorkdays } from "./calendar";
-import type { DependencyService } from "./dependencyService";
-import type { ResourceService } from "./resourceService";
+import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos.js";
+import { addDays, countWorkdays } from "./calendar.js";
+import type { DependencyService } from "./dependencyService.js";
+import type { ResourceService } from "./resourceService.js";
 
 export interface Issue { code: string; severity: "error" | "warning"; message: string }
 export interface PlanValidation {

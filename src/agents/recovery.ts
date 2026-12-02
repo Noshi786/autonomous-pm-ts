@@ -1,5 +1,5 @@
-import { BaseAgent } from "./base";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import type { PMState } from "../graph/state.js";
 
 /** Replanner: rebalances load and re-baselines remaining work when risks exceed the threshold. */
 export class RecoveryAgent extends BaseAgent {

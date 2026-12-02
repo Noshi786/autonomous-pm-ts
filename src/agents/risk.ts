@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { RiskMitigationPlan } from "./schemas";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { RiskMitigationPlan } from "./schemas.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Risk & Delay agent. Risks were detected by rule-based checks. For EACH risk give one
 specific, actionable mitigation (who should do what). Do not invent new risks. Return one item per risk_id.`;

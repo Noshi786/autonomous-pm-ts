@@ -2,8 +2,8 @@
  * Offline stand-in for the LLM so the whole graph can run (and be tested) without an API key.
  * Generic: the plan is derived from the roles/headcount in the context, not from a fixed brief.
  */
-import type { Spec } from "../agents/schemas";
-import type { LLM } from "./client";
+import type { Spec } from "../agents/schemas.js";
+import type { LLM } from "./client.js";
 
 const WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const STAGES = ["Foundation", "Build", "Release"];

@@ -1,4 +1,4 @@
-import type { LogRepo } from "../repositories/repos";
+import type { LogRepo } from "../repositories/repos.js";
 
 export class LogService {
   constructor(private logs: LogRepo) {}

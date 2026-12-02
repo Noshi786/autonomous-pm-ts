@@ -1,5 +1,5 @@
-import { BaseAgent } from "./base";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import type { PMState } from "../graph/state.js";
 
 /** Deterministic agent (no LLM): dates are computed, not guessed. */
 export class SchedulerAgent extends BaseAgent {

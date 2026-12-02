@@ -2,7 +2,7 @@
  * Guardrails: validations that run alongside an agent (input) or on its final answer (output).
  * If `tripwireTriggered` is true the SDK aborts the run by throwing a *TripwireTriggered error.
  */
-import type { PMContext } from "./context";
+import type { PMContext } from "./context.js";
 
 export interface GuardrailOut { tripwireTriggered: boolean; outputInfo: unknown }
 

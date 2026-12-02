@@ -1,6 +1,6 @@
 /** Supervisor logic: pure routing functions used as LangGraph conditional edges. */
-import type { Settings } from "../config";
-import type { PMState } from "./state";
+import type { Settings } from "../config.js";
+import type { PMState } from "./state.js";
 
 export const routeStart = (s: PMState): "monitor" | "brief_analyzer" =>
   s.mode === "monitor" && s.project_id ? "monitor" : "brief_analyzer";

@@ -2,7 +2,7 @@ import {
   CandidateAssessmentSchema,
   CandidateProfileSchema,
   JobAnalysisSchema,
-} from "../recruitment/schemas";
+} from "../recruitment/schemas.js";
 import type {
   CandidateAssessment,
   CandidateProfile,
@@ -10,8 +10,8 @@ import type {
   RecruitmentCandidate,
   RecruitmentJob,
   RecruitmentReviewStatus,
-} from "../recruitment/models";
-import type { Db } from "./db";
+} from "../recruitment/models.js";
+import type { Db } from "./db.js";
 
 const parseJson = <T>(value: string | null, schema: { parse(input: unknown): T }): T | null =>
   value === null ? null : schema.parse(JSON.parse(value));

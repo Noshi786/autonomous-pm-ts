@@ -1,6 +1,6 @@
 /** CRUD only. No business rules live here. */
-import type { Member, NewRisk, NewTask, ProgressUpdate, Project, Risk, Task } from "../models/schemas";
-import { Db, type Param } from "./db";
+import type { Member, NewRisk, NewTask, ProgressUpdate, Project, Risk, Task } from "../models/schemas.js";
+import { Db, type Param } from "./db.js";
 
 const adapt = (v: unknown): Param => {
   if (typeof v === "boolean") return v ? 1 : 0;

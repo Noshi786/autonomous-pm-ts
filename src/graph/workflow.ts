@@ -1,21 +1,21 @@
 /** LangGraph wiring. Nodes only call agents; routing lives in routing.ts; no business logic here. */
 import { END, START, StateGraph } from "@langchain/langgraph";
-import { AllocatorAgent } from "../agents/allocator";
-import { BriefAnalyzerAgent } from "../agents/briefAnalyzer";
-import { DependencyAgent } from "../agents/dependency";
-import { MonitorAgent } from "../agents/monitor";
-import { PlannerAgent } from "../agents/planner";
-import { RecoveryAgent } from "../agents/recovery";
-import { ReporterAgent } from "../agents/reporter";
-import { RiskAgent } from "../agents/risk";
-import { SchedulerAgent } from "../agents/scheduler";
-import { ProgressSimulatorAgent } from "../agents/simulator";
-import { ValidatorAgent } from "../agents/validator";
-import type { Settings } from "../config";
-import type { LLM } from "../llm/client";
-import type { PMTools } from "../tools/pmTools";
-import { routeAfterRisk, routeAfterValidation, routeStart } from "./routing";
-import { PMAnnotation, type PMState } from "./state";
+import { AllocatorAgent } from "../agents/allocator.js";
+import { BriefAnalyzerAgent } from "../agents/briefAnalyzer.js";
+import { DependencyAgent } from "../agents/dependency.js";
+import { MonitorAgent } from "../agents/monitor.js";
+import { PlannerAgent } from "../agents/planner.js";
+import { RecoveryAgent } from "../agents/recovery.js";
+import { ReporterAgent } from "../agents/reporter.js";
+import { RiskAgent } from "../agents/risk.js";
+import { SchedulerAgent } from "../agents/scheduler.js";
+import { ProgressSimulatorAgent } from "../agents/simulator.js";
+import { ValidatorAgent } from "../agents/validator.js";
+import type { Settings } from "../config.js";
+import type { LLM } from "../llm/client.js";
+import type { PMTools } from "../tools/pmTools.js";
+import { routeAfterRisk, routeAfterValidation, routeStart } from "./routing.js";
+import { PMAnnotation, type PMState } from "./state.js";
 
 export function buildGraph(llm: LLM, tools: PMTools, settings: Settings) {
   const node = (agent: { run(s: PMState): Promise<any> }) => (s: PMState) => agent.run(s);

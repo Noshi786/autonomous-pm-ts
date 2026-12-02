@@ -1,8 +1,8 @@
 /** Thin wrapper around the OpenAI SDK. Agents only see `structured()`. */
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
-import type { Settings } from "../config";
-import type { Spec } from "../agents/schemas";
+import type { Settings } from "../config.js";
+import type { Spec } from "../agents/schemas.js";
 
 /** Names of the read-only function tools an agent may call (see src/sdk/tools.ts). */
 export type ToolName = "get_capacity_summary" | "get_workload" | "list_tasks" | "get_progress" | "list_risks" | "recover";
@@ -66,17 +66,17 @@ export class OpenAILLM implements LLM {
 
 export interface MakeLlmOptions { mock?: boolean; mockOverplan?: boolean; mockSdk?: boolean; backend?: "agents" | "openai" }
 
-export async function makeLlm(settings: Settings, tools: import("../tools/pmTools").PMTools, o: MakeLlmOptions = {}): Promise<LLM> {
+export async function makeLlm(settings: Settings, tools: import("../tools/pmTools.js").PMTools, o: MakeLlmOptions = {}): Promise<LLM> {
   if (o.mock) {
-    const { MockLLM } = await import("./mock");
+    const { MockLLM } = await import("./mock.js");
     return new MockLLM(o.mockOverplan);
   }
   if (o.mockSdk) {
     // Real Agents SDK pipeline (tools, guardrails, sessions, handoffs) but with an offline fake model.
     process.env.OPENAI_AGENTS_DISABLE_TRACING = "1";
-    const { MockLLM } = await import("./mock");
-    const { FakeModel } = await import("./fakeModel");
-    const { AgentsSdkLLM } = await import("./agentsSdk");
+    const { MockLLM } = await import("./mock.js");
+    const { FakeModel } = await import("./fakeModel.js");
+    const { AgentsSdkLLM } = await import("./agentsSdk.js");
     const mock = new MockLLM(o.mockOverplan);
     return new AgentsSdkLLM({ tools, settings, modelFor: (name) => new FakeModel(name, mock) });
   }
@@ -94,6 +94,6 @@ export async function makeLlm(settings: Settings, tools: import("../tools/pmTool
       return new OpenAILLM(settings.geminiApiKey!, settings.geminiModel, settings.geminiBaseUrl, settings.openaiMaxRetries);
     return new OpenAILLM(settings.openaiApiKey!, settings.openaiModel, settings.openaiBaseUrl, settings.openaiMaxRetries);
   }
-  const { AgentsSdkLLM } = await import("./agentsSdk");
+  const { AgentsSdkLLM } = await import("./agentsSdk.js");
   return new AgentsSdkLLM({ tools, settings });
 }

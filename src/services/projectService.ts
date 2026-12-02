@@ -1,6 +1,6 @@
-import type { Member, Project } from "../models/schemas";
-import type { MemberRepo, ProjectRepo, RiskRepo, TaskRepo } from "../repositories/repos";
-import { NotFoundError, ValidationError } from "./errors";
+import type { Member, Project } from "../models/schemas.js";
+import type { MemberRepo, ProjectRepo, RiskRepo, TaskRepo } from "../repositories/repos.js";
+import { NotFoundError, ValidationError } from "./errors.js";
 
 export class ProjectService {
   constructor(private projects: ProjectRepo, private members: MemberRepo, private tasks: TaskRepo, private risks: RiskRepo) {}

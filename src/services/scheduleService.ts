@@ -1,8 +1,8 @@
 /** Turns effort + dependencies + assignees into dates (resource-levelled list scheduling). */
-import type { ISODate } from "../models/schemas";
-import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos";
-import { addDays, addWorkdays, countWorkdays, maxDate, nextWorkday } from "./calendar";
-import { NotFoundError, ValidationError } from "./errors";
+import type { ISODate } from "../models/schemas.js";
+import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos.js";
+import { addDays, addWorkdays, countWorkdays, maxDate, nextWorkday } from "./calendar.js";
+import { NotFoundError, ValidationError } from "./errors.js";
 
 export interface ScheduleResult {
   project_end: ISODate; deadline: ISODate; fits_deadline: boolean; overrun_workdays: number; tasks_scheduled: number;

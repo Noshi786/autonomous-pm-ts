@@ -1,7 +1,7 @@
-import { BaseAgent } from "./base";
-import { ProgressInsight } from "./schemas";
-import { today } from "../services/calendar";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { ProgressInsight } from "./schemas.js";
+import { today } from "../services/calendar.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Progress Monitor agent. You receive computed planned-vs-actual metrics (do not recompute
 them). Summarise progress in 2-3 sentences and list the specific concerns (tasks/milestones falling behind).

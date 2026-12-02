@@ -1,7 +1,7 @@
 import { Annotation } from "@langchain/langgraph";
-import type { Issue } from "../services/validationService";
-import type { ProgressSummary } from "../services/progressService";
-import type { Risk } from "../models/schemas";
+import type { Issue } from "../services/validationService.js";
+import type { ProgressSummary } from "../services/progressService.js";
+import type { Risk } from "../models/schemas.js";
 
 /** Shared graph state. Fields without a reducer are last-write-wins; `trace` accumulates. */
 export const PMAnnotation = Annotation.Root({

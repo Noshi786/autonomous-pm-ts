@@ -4,11 +4,11 @@
  * Every method takes/returns plain JSON-like values, so Phase 2 can expose them as OpenAI function tools,
  * MCP tools or REST endpoints without touching the services.
  */
-import type { Settings } from "../config";
-import type { Services } from "../container";
-import type { TaskStatus } from "../models/schemas";
-import { addDays, today } from "../services/calendar";
-import type { Narrative, ReportData } from "../services/reportService";
+import type { Settings } from "../config.js";
+import type { Services } from "../container.js";
+import type { TaskStatus } from "../models/schemas.js";
+import { addDays, today } from "../services/calendar.js";
+import type { Narrative, ReportData } from "../services/reportService.js";
 
 export class PMTools {
   constructor(public s: Services, public settings: Settings) {}
@@ -119,7 +119,7 @@ export class PMTools {
   buildReportData(projectId: number, asOf: string) {
     return this.s.reports.buildReportData(projectId, asOf);
   }
-  renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas").Risk[]) {
+  renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas.js").Risk[]) {
     const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
     const path = this.s.reports.saveReport(markdown, this.settings.reportsDir, data.project.id, data.as_of);
     return { markdown, path };

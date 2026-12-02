@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { PlanOutput } from "./schemas";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { PlanOutput } from "./schemas.js";
+import type { PMState } from "../graph/state.js";
 
 export const PLANNER_INSTRUCTIONS = `You are the Project Planner agent. Break the project into milestones and concrete tasks.
 Rules:

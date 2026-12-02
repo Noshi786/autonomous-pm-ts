@@ -1,8 +1,8 @@
 /** Demo helper: fabricates plausible progress (with some delays) so monitoring has something to flag. */
-import type { ISODate } from "../models/schemas";
-import type { TaskRepo } from "../repositories/repos";
-import type { DependencyService } from "./dependencyService";
-import type { ProgressService } from "./progressService";
+import type { ISODate } from "../models/schemas.js";
+import type { TaskRepo } from "../repositories/repos.js";
+import type { DependencyService } from "./dependencyService.js";
+import type { ProgressService } from "./progressService.js";
 
 /** Small deterministic PRNG (mulberry32) so a given seed always gives the same demo. */
 function rng(seed: number) {

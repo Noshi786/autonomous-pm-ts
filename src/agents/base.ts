@@ -1,6 +1,6 @@
-import type { LLM } from "../llm/client";
-import type { PMUpdate, PMState } from "../graph/state";
-import type { PMTools } from "../tools/pmTools";
+import type { LLM } from "../llm/client.js";
+import type { PMUpdate, PMState } from "../graph/state.js";
+import type { PMTools } from "../tools/pmTools.js";
 
 /** Agents hold prompts + orchestration only. All data access goes through `this.tools`. */
 export abstract class BaseAgent {

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { Spec } from "../agents/schemas";
-import type { CandidateAssessment, CandidateProfile, JobAnalysis } from "./models";
+import type { Spec } from "../agents/schemas.js";
+import type { CandidateAssessment, CandidateProfile, JobAnalysis } from "./models.js";
 
 const spec = <T>(name: string, schema: z.ZodType<T>): Spec<T> => ({ name, schema });
 const skillEvidence = z.object({ skill: z.string(), evidence: z.string() });

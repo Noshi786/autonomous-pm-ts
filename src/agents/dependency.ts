@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { DependencyPlan } from "./schemas";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { DependencyPlan } from "./schemas.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Task Dependency agent. Decide which tasks must FINISH before another can START
 (finish-to-start only). Rules: only real technical/logical dependencies (design before implementation,

@@ -1,5 +1,5 @@
 import type { AgentInputItem, Session } from "@openai/agents";
-import type { SessionRepo } from "../repositories/repos";
+import type { SessionRepo } from "../repositories/repos.js";
 
 /**
  * A custom Agents SDK Session backed by Turso (table: session_items).

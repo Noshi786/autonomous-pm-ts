@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { addDays } from "../services/calendar";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { addDays } from "../services/calendar.js";
+import type { PMState } from "../graph/state.js";
 
 /** Demo-only: injects fake status updates so Monitor/Risk have something to flag. */
 export class ProgressSimulatorAgent extends BaseAgent {

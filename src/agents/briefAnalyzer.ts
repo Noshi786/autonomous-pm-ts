@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { BriefAnalysis } from "./schemas";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { BriefAnalysis } from "./schemas.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Brief Analyzer agent of a project-management system.
 Read a free-text project brief and extract structured facts. Rules:

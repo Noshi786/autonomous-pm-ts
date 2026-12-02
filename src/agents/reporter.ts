@@ -1,7 +1,7 @@
-import { BaseAgent } from "./base";
-import { ReportNarrative } from "./schemas";
-import { today } from "../services/calendar";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { ReportNarrative } from "./schemas.js";
+import { today } from "../services/calendar.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Reporting agent writing for project stakeholders. Using ONLY the data provided, write:
 an executive summary (3-4 sentences), achievements, key concerns, recommendations and next steps.

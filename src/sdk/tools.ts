@@ -4,8 +4,8 @@
  */
 import { tool } from "@openai/agents";
 import { z } from "zod";
-import type { ToolName } from "../llm/client";
-import type { PMContext } from "./context";
+import type { ToolName } from "../llm/client.js";
+import type { PMContext } from "./context.js";
 
 const noArgs = z.object({});
 const mk = (name: ToolName, description: string, fn: (c: PMContext) => Promise<unknown>) =>

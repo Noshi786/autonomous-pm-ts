@@ -1,10 +1,10 @@
 /** Deterministic delay / risk detection. The LLM only explains and recommends on top of this. */
-import type { ISODate, NewRisk, Risk, Severity } from "../models/schemas";
-import type { ProjectRepo, RiskRepo, TaskRepo } from "../repositories/repos";
-import { addDays, countWorkdays } from "./calendar";
-import type { ProgressService } from "./progressService";
-import type { ResourceService } from "./resourceService";
-import type { ScheduleService } from "./scheduleService";
+import type { ISODate, NewRisk, Risk, Severity } from "../models/schemas.js";
+import type { ProjectRepo, RiskRepo, TaskRepo } from "../repositories/repos.js";
+import { addDays, countWorkdays } from "./calendar.js";
+import type { ProgressService } from "./progressService.js";
+import type { ResourceService } from "./resourceService.js";
+import type { ScheduleService } from "./scheduleService.js";
 
 export class RiskService {
   constructor(private projects: ProjectRepo, private tasks: TaskRepo, private risks: RiskRepo,

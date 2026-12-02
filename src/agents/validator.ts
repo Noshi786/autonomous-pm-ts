@@ -1,5 +1,5 @@
-import { BaseAgent } from "./base";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import type { PMState } from "../graph/state.js";
 
 /** Plan reviewer. Realism rules live in validationService; this agent routes on the verdict. */
 export class ValidatorAgent extends BaseAgent {

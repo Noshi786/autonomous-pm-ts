@@ -7,15 +7,15 @@ import {
   type Model, type Session,
 } from "@openai/agents";
 import OpenAI from "openai";
-import type { Spec } from "../agents/schemas";
-import type { Settings } from "../config";
-import type { PMContext } from "../sdk/context";
-import { INPUT_GUARDRAILS, OUTPUT_GUARDRAILS } from "../sdk/guardrails";
-import { TursoSession } from "../sdk/tursoSession";
-import { buildSpecialist } from "../sdk/specialists";
-import { SDK_TOOLS } from "../sdk/tools";
-import type { PMTools } from "../tools/pmTools";
-import type { CallOptions, LLM } from "./client";
+import type { Spec } from "../agents/schemas.js";
+import type { Settings } from "../config.js";
+import type { PMContext } from "../sdk/context.js";
+import { INPUT_GUARDRAILS, OUTPUT_GUARDRAILS } from "../sdk/guardrails.js";
+import { TursoSession } from "../sdk/tursoSession.js";
+import { buildSpecialist } from "../sdk/specialists.js";
+import { SDK_TOOLS } from "../sdk/tools.js";
+import type { PMTools } from "../tools/pmTools.js";
+import type { CallOptions, LLM } from "./client.js";
 
 export class GuardrailBlocked extends Error {}
 export class ApprovalRequired extends Error {}

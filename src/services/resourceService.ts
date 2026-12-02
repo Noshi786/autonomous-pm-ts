@@ -1,8 +1,8 @@
 /** Workload, role matching, assignment and rebalancing. Deterministic. */
-import type { Member, Task } from "../models/schemas";
-import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos";
-import { countWorkdays, maxDate } from "./calendar";
-import { NotFoundError } from "./errors";
+import type { Member, Task } from "../models/schemas.js";
+import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos.js";
+import { countWorkdays, maxDate } from "./calendar.js";
+import { NotFoundError } from "./errors.js";
 
 const STOP = new Set(["developer", "engineer", "dev", "senior", "junior", "lead", "and", "the", "a", "specialist"]);
 const tokens = (role: string) =>

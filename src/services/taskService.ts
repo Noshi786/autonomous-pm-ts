@@ -1,6 +1,6 @@
-import type { Task } from "../models/schemas";
-import type { TaskRepo } from "../repositories/repos";
-import { NotFoundError, ValidationError } from "./errors";
+import type { Task } from "../models/schemas.js";
+import type { TaskRepo } from "../repositories/repos.js";
+import { NotFoundError, ValidationError } from "./errors.js";
 
 export interface TaskSpec {
   title: string;

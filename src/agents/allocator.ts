@@ -1,6 +1,6 @@
-import { BaseAgent } from "./base";
-import { AllocationPlan } from "./schemas";
-import type { PMState } from "../graph/state";
+import { BaseAgent } from "./base.js";
+import { AllocationPlan } from "./schemas.js";
+import type { PMState } from "../graph/state.js";
 
 const SYSTEM = `You are the Resource Allocator agent. Assign every task to exactly one team member.
 Rules: match task.role_required to the member's role and skills; spread hours evenly between members of the

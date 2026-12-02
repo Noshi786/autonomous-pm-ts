@@ -1,9 +1,9 @@
 /** Progress updates and planned-vs-actual computation. */
-import type { ISODate, Task, TaskStatus } from "../models/schemas";
-import type { ProgressRepo, TaskRepo } from "../repositories/repos";
-import { addDays, countWorkdays, today } from "./calendar";
-import { ValidationError } from "./errors";
-import type { TaskService } from "./taskService";
+import type { ISODate, Task, TaskStatus } from "../models/schemas.js";
+import type { ProgressRepo, TaskRepo } from "../repositories/repos.js";
+import { addDays, countWorkdays, today } from "./calendar.js";
+import { ValidationError } from "./errors.js";
+import type { TaskService } from "./taskService.js";
 
 const STATUSES: TaskStatus[] = ["todo", "in_progress", "done", "blocked"];
 const r1 = (n: number) => Math.round(n * 10) / 10;

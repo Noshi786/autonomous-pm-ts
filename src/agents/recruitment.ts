@@ -1,8 +1,8 @@
-import type { LLM } from "../llm/client";
-import type { RecruitmentService } from "../services/recruitmentService";
-import type { CandidateAssessment, CandidateProfile } from "../recruitment/models";
-import { CandidateAssessmentOutput, JobAnalysisOutput } from "../recruitment/schemas";
-import { ValidationError } from "../services/errors";
+import type { LLM } from "../llm/client.js";
+import type { RecruitmentService } from "../services/recruitmentService.js";
+import type { CandidateAssessment, CandidateProfile } from "../recruitment/models.js";
+import { CandidateAssessmentOutput, JobAnalysisOutput } from "../recruitment/schemas.js";
+import { ValidationError } from "../services/errors.js";
 
 const JOB_ANALYSIS_INSTRUCTIONS = `Analyze the supplied job description into a concise, structured role profile.
 Use only requirements stated or clearly implied by the job description. Separate required skills from preferred

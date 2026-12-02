@@ -1,6 +1,6 @@
-import type { ProjectService } from "./projectService";
-import { NotFoundError, ValidationError } from "./errors";
-import type { RecruitmentRepo } from "../repositories/recruitmentRepo";
+import type { ProjectService } from "./projectService.js";
+import { NotFoundError, ValidationError } from "./errors.js";
+import type { RecruitmentRepo } from "../repositories/recruitmentRepo.js";
 import type {
   CandidateAssessment,
   CandidateProfile,
@@ -9,7 +9,7 @@ import type {
   RecruitmentCandidateSummary,
   RecruitmentJob,
   RecruitmentReviewStatus,
-} from "../recruitment/models";
+} from "../recruitment/models.js";
 
 export interface RecruitmentWorkspace {
   jobs: Array<RecruitmentJob & { candidates: RecruitmentCandidateSummary[] }>;

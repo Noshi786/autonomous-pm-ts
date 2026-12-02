@@ -6,7 +6,7 @@
  * This lets us test the real SDK machinery (tools, guardrails, sessions, handoffs) with no API key.
  */
 import { Usage, type Model, type ModelRequest, type ModelResponse } from "@openai/agents";
-import type { MockLLM } from "./mock";
+import type { MockLLM } from "./mock.js";
 
 export class FakeStats {
   toolCalls: string[] = [];

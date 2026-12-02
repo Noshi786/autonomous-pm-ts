@@ -1,11 +1,11 @@
 /** Collects report data and renders Markdown. The narrative text is supplied by the reporting agent. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ISODate, Risk } from "../models/schemas";
-import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos";
-import type { ProgressService } from "./progressService";
-import type { ResourceService } from "./resourceService";
-import type { RiskService } from "./riskService";
+import type { ISODate, Risk } from "../models/schemas.js";
+import type { MemberRepo, ProjectRepo, TaskRepo } from "../repositories/repos.js";
+import type { ProgressService } from "./progressService.js";
+import type { ResourceService } from "./resourceService.js";
+import type { RiskService } from "./riskService.js";
 
 export interface Narrative {
   executive_summary?: string; achievements?: string[]; concerns?: string[]; recommendations?: string[]; next_steps?: string[];

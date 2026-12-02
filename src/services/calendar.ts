@@ -1,5 +1,5 @@
 /** Working-day arithmetic (Mon-Fri) on ISO date strings, done in UTC to avoid timezone bugs. Pure functions. */
-import type { ISODate } from "../models/schemas";
+import type { ISODate } from "../models/schemas.js";
 
 const parse = (s: ISODate) => new Date(`${s}T00:00:00Z`);
 const fmt = (d: Date): ISODate => d.toISOString().slice(0, 10);

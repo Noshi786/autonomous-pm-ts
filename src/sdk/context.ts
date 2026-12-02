@@ -1,4 +1,4 @@
-import type { PMTools } from "../tools/pmTools";
+import type { PMTools } from "../tools/pmTools.js";
 
 /**
  * The Agents SDK "context": a plain object you pass to run(). It is NOT sent to the model.

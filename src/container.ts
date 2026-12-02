@@ -1,20 +1,20 @@
 /** Wires repositories -> services. */
-import { type Settings, hoursPerDay } from "./config";
-import { Db } from "./repositories/db";
-import { LogRepo, MemberRepo, ProgressRepo, ProjectRepo, RiskRepo, SessionRepo, TaskRepo } from "./repositories/repos";
-import { RecruitmentRepo } from "./repositories/recruitmentRepo";
-import { DependencyService } from "./services/dependencyService";
-import { LogService } from "./services/logService";
-import { ProgressService } from "./services/progressService";
-import { ProjectService } from "./services/projectService";
-import { RecruitmentService } from "./services/recruitmentService";
-import { ReportService } from "./services/reportService";
-import { ResourceService } from "./services/resourceService";
-import { RiskService } from "./services/riskService";
-import { ScheduleService } from "./services/scheduleService";
-import { SimulationService } from "./services/simulationService";
-import { TaskService } from "./services/taskService";
-import { ValidationService } from "./services/validationService";
+import { type Settings, hoursPerDay } from "./config.js";
+import { Db } from "./repositories/db.js";
+import { LogRepo, MemberRepo, ProgressRepo, ProjectRepo, RiskRepo, SessionRepo, TaskRepo } from "./repositories/repos.js";
+import { RecruitmentRepo } from "./repositories/recruitmentRepo.js";
+import { DependencyService } from "./services/dependencyService.js";
+import { LogService } from "./services/logService.js";
+import { ProgressService } from "./services/progressService.js";
+import { ProjectService } from "./services/projectService.js";
+import { RecruitmentService } from "./services/recruitmentService.js";
+import { ReportService } from "./services/reportService.js";
+import { ResourceService } from "./services/resourceService.js";
+import { RiskService } from "./services/riskService.js";
+import { ScheduleService } from "./services/scheduleService.js";
+import { SimulationService } from "./services/simulationService.js";
+import { TaskService } from "./services/taskService.js";
+import { ValidationService } from "./services/validationService.js";
 
 export interface Services {
   db: Db; projects: ProjectService; tasks: TaskService; deps: DependencyService; resources: ResourceService;

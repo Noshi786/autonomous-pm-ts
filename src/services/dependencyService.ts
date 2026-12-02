@@ -1,9 +1,9 @@
 /** Dependency graph logic: cycle prevention, topological order, critical path (CPM). */
-import type { Task } from "../models/schemas";
-import type { TaskRepo } from "../repositories/repos";
-import { countWorkdays } from "./calendar";
-import { ValidationError } from "./errors";
-import type { TaskService } from "./taskService";
+import type { Task } from "../models/schemas.js";
+import type { TaskRepo } from "../repositories/repos.js";
+import { countWorkdays } from "./calendar.js";
+import { ValidationError } from "./errors.js";
+import type { TaskService } from "./taskService.js";
 
 export interface CriticalPath {
   task_ids: number[];
