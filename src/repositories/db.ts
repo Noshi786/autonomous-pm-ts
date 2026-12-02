@@ -1,5 +1,5 @@
 /** Turso connection + schema. The only module that knows the database driver. */
-import { connect as connectLocal, type Database as LocalDatabase } from "@tursodatabase/database";
+import type { Database as LocalDatabase } from "@tursodatabase/database";
 import { connect as connectRemote } from "@tursodatabase/serverless";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
@@ -91,7 +91,7 @@ export class Db {
   private readonly ready: Promise<void>;
 
   constructor(path = "data/pm.db", databaseUrl?: string, authToken?: string) {
-    if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+if (!databaseUrl && path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
     if (Boolean(databaseUrl) !== Boolean(authToken))
       throw new Error("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must both be configured.");
     if (databaseUrl && authToken) {
@@ -102,11 +102,12 @@ export class Db {
     }
   }
 
-  private async initializeLocal(path: string): Promise<void> {
-    this.local = await connectLocal(path);
-    await this.local.pragma("foreign_keys = ON", {});
-    await this.local.exec(SCHEMA);
-  }
+private async initializeLocal(path: string): Promise<void> {
+  const { connect } = await import("@tursodatabase/database");
+  this.local = await connect(path);
+  await this.local.pragma("foreign_keys = ON", {});
+  await this.local.exec(SCHEMA);
+}
 
   private async initializeRemote(): Promise<void> {
     await this.remote!.pragma("foreign_keys = ON");
