@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, Check, FileText, LoaderCircle } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, FileText, LoaderCircle } from "lucide-react";
 import type { Member, Project, Risk, Task, TaskStatus } from "../../src/models/schemas";
 import type { ProgressSummary } from "../../src/services/progressService";
 import type { WorkloadRow } from "../../src/services/resourceService";
@@ -60,9 +60,15 @@ function App() {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | TaskStatus>("all");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [toast, setToast] = useState<{ text: string; kind: "success" | "error" } | null>(null);
+  const [toast, setToast] = useState<{
+    text: string;
+    kind: "success" | "error";
+    action?: { label: string; onClick: () => void };
+  } | null>(null);
   const [run, setRun] = useState<RunState>({ active: false, step: 0, total: AGENTS.length, done: false, error: "" });
   const reqSeqRef = useRef(0);
+  const projectPickerRef = useRef<HTMLDivElement>(null);
+  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
 
   useEffect(() => {
     const onHash = () => { setPage(readPage()); window.scrollTo(0, 0); };
@@ -70,7 +76,7 @@ function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
-  const loadProject = async (id: number, quiet = false) => {
+  const loadProject = async (id: number, quiet = false): Promise<boolean> => {
     const seq = ++reqSeqRef.current;
     if (!quiet) {
       setLoading(true);
@@ -79,12 +85,22 @@ function App() {
     setError("");
     try {
       const nextData = await request<ProjectData>(`/api/projects/${id}`);
-      if (seq !== reqSeqRef.current) return;
+      if (seq !== reqSeqRef.current) return false;
       setData(nextData);
+      setError("");
+      setToast((current) => current?.kind === "error" ? null : current);
+      return true;
     } catch (e) {
-      if (seq !== reqSeqRef.current) return;
-      setError(e instanceof Error ? e.message : "Could not load this project.");
+      if (seq !== reqSeqRef.current) return false;
+      console.error("Could not load project data.", e);
+      setError("Project data is temporarily unavailable.");
       setData(null);
+      setToast({
+        text: "Couldn't load this project. Please try again.",
+        kind: "error",
+        action: { label: "Retry", onClick: () => { void loadProject(id, quiet); } },
+      });
+      return false;
     } finally {
       if (seq === reqSeqRef.current && !quiet) setLoading(false);
     }
@@ -96,6 +112,7 @@ function App() {
       .then((items) => {
         if (seq !== reqSeqRef.current) return;
         setProjects(items);
+        setError("");
         const stored = Number(localStorage.getItem("orchestra-project"));
         const target = items.find((p) => p.id === stored)?.id ?? items[0]?.id ?? null;
         if (target !== null) {
@@ -107,7 +124,13 @@ function App() {
       })
       .catch((e: unknown) => {
         if (seq !== reqSeqRef.current) return;
-        setError(e instanceof Error ? e.message : "Cannot connect to the project API.");
+        console.error("Could not load projects.", e);
+        setError("Project data is temporarily unavailable.");
+        setToast({
+          text: "Couldn't load your projects. Please try again.",
+          kind: "error",
+          action: { label: "Retry", onClick: () => window.location.reload() },
+        });
         setLoading(false);
       });
   }, []);
@@ -120,9 +143,26 @@ function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = window.setTimeout(() => setToast(null), 4200);
+    const t = window.setTimeout(() => setToast(null), toast.kind === "error" ? 8000 : 4200);
     return () => window.clearTimeout(t);
   }, [toast]);
+
+  useEffect(() => {
+    if (!projectMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !projectPickerRef.current?.contains(event.target))
+        setProjectMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProjectMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [projectMenuOpen]);
 
   // While the backend is busy creating a plan, move the highlight through the agents (estimated).
   useEffect(() => {
@@ -166,14 +206,20 @@ function App() {
     if (selectedId === null) return;
     setRefreshing(true);
     try {
-      const [updatedProjects] = await Promise.all([
+      const [updatedProjects, projectLoaded] = await Promise.all([
         request<Project[]>("/api/projects"),
         loadProject(selectedId, true),
       ]);
+      if (!projectLoaded) return;
       setProjects(updatedProjects);
       setToast({ text: "Data refreshed.", kind: "success" });
     } catch (e) {
-      setToast({ text: e instanceof Error ? e.message : "Refresh failed.", kind: "error" });
+      console.error("Could not refresh project data.", e);
+      setToast({
+        text: "Couldn't refresh project data. Please try again.",
+        kind: "error",
+        action: { label: "Retry", onClick: () => { void refresh(); } },
+      });
     } finally {
       setRefreshing(false);
     }
@@ -200,6 +246,14 @@ function App() {
   };
 
   const ready = !!data && data.project.id === selectedId;
+  const selectedProject = projects.find((project) => project.id === selectedId) ?? null;
+  const chooseProject = (id: number) => {
+    setProjectMenuOpen(false);
+    if (id === selectedId) return;
+    setError("");
+    setData(null);
+    setSelectedId(id);
+  };
   const link = (p: Page, label: string, state?: "ready" | "busy") => (
     <a key={p} href={`#${p}`} className={`or-link ${page === p ? "on" : ""}`}>{label}<i className={`or-dot ${state ?? ""}`} /></a>
   );
@@ -208,26 +262,47 @@ function App() {
     <div className="or-app">
       <aside className="or-side">
         <div className="or-brand"><div className="or-mark">O</div><div><b>Orchestra</b><small>AI project team</small></div></div>
+        <div className="or-label">Your project</div>
+        <div className={`or-project-picker ${projectMenuOpen ? "open" : ""}`} ref={projectPickerRef}>
+          <button
+            type="button"
+            className="or-project-trigger"
+            aria-expanded={projectMenuOpen}
+            aria-controls="or-project-options"
+            disabled={projects.length === 0}
+            onClick={() => setProjectMenuOpen((open) => !open)}
+          >
+            <span className="or-project-mark">{selectedProject ? `#${selectedProject.id}` : "—"}</span>
+            <span className="or-project-copy">
+              <strong title={selectedProject?.name}>{selectedProject?.name ?? "No project selected"}</strong>
+              <small>{selectedProject ? `Project #${selectedProject.id}` : "Choose a project"}</small>
+            </span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+          {projectMenuOpen && projects.length > 0 && (
+            <div className="or-project-menu" id="or-project-options" role="group" aria-label="Projects">
+              {projects.map((project) => (
+                <button
+                  type="button"
+                  aria-pressed={project.id === selectedId}
+                  className="or-project-option"
+                  key={project.id}
+                  onClick={() => chooseProject(project.id)}
+                >
+                  <span className="or-project-option-mark">{project.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="or-project-option-copy">
+                    <strong>{project.name}</strong>
+                    <small>Project #{project.id} · Due {dateLabel(project.deadline)}</small>
+                  </span>
+                  {project.id === selectedId && <Check size={16} aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <nav className="or-nav">
           {link("home", "Home")}
           {link("agents", "Meet the agents")}
-          <div className="or-label">Your project</div>
-          {projects.length > 0 && (
-            <select
-              className="or-select"
-              aria-label="Choose project"
-              value={selectedId ?? ""}
-              onChange={(e) => {
-                const nextId = Number(e.target.value);
-                if (!Number.isNaN(nextId) && nextId !== selectedId) {
-                  setData(null);
-                  setSelectedId(nextId);
-                }
-              }}
-            >
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          )}
           {link("run", "Live progress", run.active ? "busy" : run.done ? "ready" : undefined)}
           {link("tasks", "Tasks", ready ? "ready" : undefined)}
           {link("schedule", "Schedule", ready ? "ready" : undefined)}
@@ -237,13 +312,21 @@ function App() {
       </aside>
 
       <main className="or-main">
-        {error && <div className="or-banner"><AlertTriangle size={16} /><span>{error}</span><button onClick={() => window.location.reload()}>Retry</button></div>}
         {page === "home" && <Home data={ready ? data : null} busy={run.active} onStart={startRun} />}
         {page === "agents" && <AgentsPage />}
         {page === "run" && <RunPage run={run} data={ready ? data : null} />}
         {page !== "home" && page !== "agents" && page !== "run" && (loading || !ready ? (
           !data && error ? (
-            <div className="or-card or-empty">No project yet.<br /><a className="or-btn" href="#home">Describe a project</a></div>
+            <div className="or-card or-empty">
+              <span>No project details are loaded.</span>
+              <button
+                type="button"
+                className="or-btn ghost"
+                onClick={() => selectedId === null ? window.location.reload() : void loadProject(selectedId)}
+              >
+                Try again
+              </button>
+            </div>
           ) : (
             <div className="or-card or-empty"><LoaderCircle className="spin" size={18} /> Loading your project…</div>
           )
@@ -265,7 +348,20 @@ function App() {
       </main>
 
       {editingTask && <ProgressModal task={editingTask} onClose={() => setEditingTask(null)} onSave={saveProgress} />}
-      {toast && <div className={`or-toast ${toast.kind}`} role="status">{toast.kind === "success" ? <Check size={16} /> : <AlertTriangle size={16} />}{toast.text}</div>}
+      {toast && (
+        <div className={`or-toast ${toast.kind}`} role={toast.kind === "error" ? "alert" : "status"}>
+          {toast.kind === "success" ? <Check size={16} /> : <AlertTriangle size={16} />}
+          <span>{toast.text}</span>
+          {toast.action && (
+            <button type="button" className="or-toast-action" onClick={toast.action.onClick}>
+              {toast.action.label}
+            </button>
+          )}
+          <button type="button" className="or-toast-close" aria-label="Dismiss notification" onClick={() => setToast(null)}>
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -19,7 +19,7 @@ interface GraphNode extends PositionedTask {
 }
 
 const NODE_WIDTH = 236;
-const NODE_HEIGHT = 112;
+const NODE_HEIGHT = 140;
 const COLUMN_GAP = 92;
 const ROW_GAP = 20;
 const PADDING = 24;
@@ -110,7 +110,7 @@ export default function TaskDependencyGraph({
         <div>
           <p className="panel-overline">PROJECT PLAN</p>
           <h2 id="dependency-graph-title"><GitBranch size={19} /> Task dependencies</h2>
-          <p>Follow the arrows from prerequisite tasks to the work that depends on them.</p>
+          <p>Arrows show task order.</p>
         </div>
         <div className="dependency-graph-legend">
           <span><i className="dependency-legend-critical" /> Critical path</span>
@@ -174,16 +174,18 @@ export default function TaskDependencyGraph({
                     <span className={`dependency-status dependency-status-${task.status}`}>{statusLabel[task.status]}</span>
                   </div>
                   <strong>{task.title}</strong>
-                  <div className="dependency-node-meta">
-                    <span>{memberNames.get(task.assignee_id ?? -1) ?? "Unassigned"}</span>
-                    <span>{task.estimated_hours}h</span>
+                  <div className="dependency-node-footer">
+                    <div className="dependency-node-meta">
+                      <span>{memberNames.get(task.assignee_id ?? -1) ?? "Unassigned"}</span>
+                      <span>{task.estimated_hours}h</span>
+                    </div>
+                    {task.is_critical && <span className="dependency-critical-label">CRITICAL PATH</span>}
                   </div>
-                  {task.is_critical && <span className="dependency-critical-label">CRITICAL PATH</span>}
                 </article>
               ))}
             </div>
           </div>
-          {graph.nodes.length > 1 && <div className="dependency-graph-hint"><ArrowRight size={14} /> Scroll horizontally to follow long dependency chains.</div>}
+          {graph.nodes.length > 1 && <div className="dependency-graph-hint"><ArrowRight size={14} /> Scroll horizontally for more tasks.</div>}
         </>
       )}
     </section>
