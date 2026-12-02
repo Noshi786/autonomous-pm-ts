@@ -4,6 +4,8 @@
  * Every method takes/returns plain JSON-like values, so Phase 2 can expose them as OpenAI function tools,
  * MCP tools or REST endpoints without touching the services.
  */
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { Settings } from "../config.js";
 import type { Services } from "../container.js";
 import type { TaskStatus } from "../models/schemas.js";
@@ -119,12 +121,16 @@ export class PMTools {
   buildReportData(projectId: number, asOf: string) {
     return this.s.reports.buildReportData(projectId, asOf);
   }
-  renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas.js").Risk[]) {
-    const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
-    const path = this.s.reports.saveReport(markdown, this.settings.reportsDir, data.project.id, data.as_of);
-    return { markdown, path };
+ renderAndSaveReport(data: ReportData, narrative: Narrative, recovery: string[], earlierRisks: import("../models/schemas.js").Risk[]) {
+  const markdown = this.s.reports.renderMarkdown(data, narrative, recovery, earlierRisks);
+  // Vercel's filesystem is read-only except /tmp, so write there when deployed.
+  const dir = process.env.VERCEL ? join(tmpdir(), "reports") : this.settings.reportsDir;
+  let path = "";
+  try {
+    path = this.s.reports.saveReport(markdown, dir, data.project.id, data.as_of);
+  } catch (error) {
+    // The report is still built from the database on demand, so a failed file save must not crash the run.
+    console.warn("Could not save report file:", error instanceof Error ? error.message : error);
   }
-  log(projectId: number | null, agent: string, message: string) {
-    return this.s.logs.log(projectId, agent, message);
-  }
-}
+  return { markdown, path };
+ }}
